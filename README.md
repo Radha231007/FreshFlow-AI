@@ -1,71 +1,170 @@
 # FreshFlow AI
+### An Intelligent Perishable Supply Chain Data Platform
 
-## Project Overview
+FreshFlow AI is a data engineering project designed to organize and analyze agricultural market data to support better supply chain visibility and data-driven decision-making.
 
-FreshFlow AI is an intelligent agricultural
-supply chain data engineering platform.
+The platform currently processes agricultural market price data, performs data cleaning and validation, stores structured records in PostgreSQL, and generates market insights using Python and SQL.
 
 ## Problem Statement
 
-Agricultural supply chains face challenges
-in inventory management, market price
-monitoring, demand forecasting and
-avoidable product wastage.
+Agricultural supply chains involve multiple markets, commodities, and price variations. When this information is scattered across different sources, it becomes difficult to analyze market conditions and make informed decisions.
 
-## Project Objectives
+FreshFlow AI aims to build a centralized data platform that makes agricultural market information easier to process, validate, store, and analyze.
 
-1. Collect agricultural market data.
-2. Build automated ETL pipelines.
-3. Develop an agricultural data warehouse.
-4. Monitor inventory and wastage risks.
-5. Forecast agricultural product demand.
-6. Build an interactive analytics dashboard.
+## Technology Stack
 
-## Technologies
+The project currently uses:
 
-Python, SQL, PostgreSQL, Apache Airflow,
-Apache Spark, AWS, Power BI.
+- **Python** – Data processing and automation.
+- **Pandas** – Data cleaning and transformation.
+- **PostgreSQL** – Relational database storage.
+- **SQL** – Data analysis and quality checks.
+- **SQLAlchemy** – Python-to-database connectivity.
+- **Git and GitHub** – Version control and project management.
+
+### Planned Technologies
+
+The following technologies are planned for future development:
+
+- Apache Airflow – Workflow orchestration.
+- Apache Spark – Large-scale data processing.
+- AWS S3 – Cloud data storage.
+- Power BI – Data visualization.
+
+## Project Workflow
+
+The current data engineering workflow:
+
+1. **Data Ingestion** – Collect agricultural market price data from a CSV dataset.
+2. **Data Inspection** – Examine dataset structure, columns, and data types.
+3. **Data Cleaning** – Standardize column names, convert data types, and clean text values.
+4. **Data Validation** – Check missing values, duplicate records, and price consistency.
+5. **Database Loading** – Load cleaned records into PostgreSQL.
+6. **SQL Analytics** – Analyze commodity prices, markets, and districts.
+7. **Python Reporting** – Generate market insights and export analytical reports as CSV files.
+
+## Current Dataset
+
+- Total records: 8,950
+- Total columns: 10
+- States represented: 23
+- Districts represented: 294
+- Markets represented: 664
+- Commodities represented: 177
+- Dataset date: 12 December 2026
+
+**Note:** The current dataset is a single-day snapshot. Historical data will be needed for reliable time-series forecasting.
+
+## Project Structure
+
+FreshFlow-AI/
+│
+├── data/
+│   ├── raw/
+│   │   └── market_prices.csv
+│   │
+│   └── processed/
+│       ├── cleaned_market_prices.csv
+│       ├── tamil_nadu_market_insights.csv
+│       ├── district_market_insights.csv
+│       └── overall_market_summary.csv
+│
+├── sql/
+│   ├── data_quality_checks.sql
+│   ├── market_analysis.sql
+│   └── market_insights.sql
+│
+├── inspect_data.py
+├── clean_data.py
+├── validate_data.py
+├── load_data.py
+├── market_insights.py
+├── main.py
+├── requirements.txt
+├── .gitignore
+└── README.md
+
+## Installation and Setup
+
+
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Radha231007/FreshFlow-AI.git
+```
+
+### 2. Open the Project Folder
+
+```bash
+cd FreshFlow-AI
+```
+
+### 3. Create a Virtual Environment
+
+```bash
+python -m venv venv
+```
+
+### 4. Activate the Virtual Environment
+
+For Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+### 5. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 6. Database Configuration
+
+Install PostgreSQL and create a database named `freshflow_ai`.
+
+Create a `.env` file in the project root with your own local database settings.
+
+Do not upload your `.env` file or database password to GitHub.
+
+### 7. Run the Project
+
+```bash
+python inspect_data.py
+```
+
+Other scripts can be run individually after configuring the database where required.
 
 ## Project Status
 
-Planning and development.
+**Current Stage: Core Data Engineering Foundation Completed**
 
-## Data Engineering Progress
+Completed:
+- [x] Project environment setup
+- [x] Agricultural dataset inspection
+- [x] Data cleaning and preprocessing
+- [x] Data quality validation
+- [x] PostgreSQL database creation
+- [x] CSV data loading into PostgreSQL
+- [x] SQL market analysis
+- [x] Python-based market insights
+- [x] CSV report generation
+- [x] Git and GitHub integration
 
-### 1. Data Ingestion
-- Collected agricultural market price data.
-- Loaded 8,950 records from CSV.
+Planned:
+- [ ] Historical agricultural data integration
+- [ ] Automated data pipelines
+- [ ] Apache Airflow orchestration
+- [ ] Apache Spark processing
+- [ ] AWS cloud integration
+- [ ] Interactive Power BI dashboard
+- [ ] Demand forecasting
 
-### 2. Data Cleaning
-- Standardized column names.
-- Converted arrival dates.
-- Converted price columns into numeric format.
-- Saved cleaned data as CSV.
+## Author
 
-### 3. Data Validation
-- Checked missing values.
-- Checked duplicate records.
-- Validated minimum, maximum and modal prices.
-- All four SQL data-quality checks passed.
+**Radha Kumari**
 
-### 4. PostgreSQL Database
-- Created FreshFlow AI database.
-- Created market_prices table.
-- Loaded 8,950 records successfully.
+BCA Data Science Honours Student
 
-### 5. SQL Market Analytics
-- Top 10 commodities in Tamil Nadu.
-- Highest average-price market for each commodity.
-- District-wise market data coverage.
-- Top 10 markets by commodity records.
-
-### 6. Python Market Insights
-- Connected Python to PostgreSQL using SQLAlchemy.
-- Generated commodity insights.
-- Generated district-wise insights.
-- Generated overall market summary.
-
-### 7. Generated Reports
-- tamil_nadu_market_insights.csv
-- district_market_insights.csv
-- overall_market_summary.csv
+GitHub: https://github.com/Radha231007
