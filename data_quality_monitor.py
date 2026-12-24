@@ -47,7 +47,10 @@ print("Invalid minimum/maximum price ranges:", invalid_price_range)
 print("Invalid modal price ranges:", invalid_modal_range)
 
 # Create report
+run_timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
 report = pd.DataFrame({
+    "run_timestamp": [run_timestamp] * 7,
     "quality_check": [
         "Missing Values",
         "Duplicate Records",
@@ -68,7 +71,7 @@ report = pd.DataFrame({
     ]
 })
 
-# Save report
+# Save latest quality report
 report_path = os.path.join(
     report_folder,
     "data_quality_report.csv"
@@ -76,7 +79,22 @@ report_path = os.path.join(
 
 report.to_csv(report_path, index=False)
 
-print("\nQuality report saved successfully!")
-print("Report location:", report_path)
+# Save historical quality report
+historical_folder = "data/historical_quality_reports"
+os.makedirs(historical_folder, exist_ok=True)
 
-print("\n===== DATA QUALITY MONITOR COMPLETED =====")
+historical_path = os.path.join(
+    historical_folder,
+    "historical_data_quality.csv"
+)
+
+report.to_csv(
+    historical_path,
+    mode="a",
+    header=not os.path.exists(historical_path),
+    index=False
+)
+
+print("\nLatest quality report saved!")
+print("Historical quality report updated!")
+print("Historical report location:", historical_path)

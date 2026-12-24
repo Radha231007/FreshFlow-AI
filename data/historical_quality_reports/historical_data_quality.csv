@@ -1,0 +1,36 @@
+run_timestamp,quality_check,issue_count
+2026-12-24 21:01:57,Missing Values,0
+2026-12-24 21:01:57,Duplicate Records,0
+2026-12-24 21:01:57,Negative Minimum Prices,0
+2026-12-24 21:01:57,Negative Maximum Prices,0
+2026-12-24 21:01:57,Negative Modal Prices,0
+2026-12-24 21:01:57,Invalid Min-Max Price Ranges,0
+2026-12-24 21:01:57,Invalid Modal Price Ranges,0
+2026-12-24 21:02:49,Missing Values,0
+2026-12-24 21:02:49,Duplicate Records,0
+2026-12-24 21:02:49,Negative Minimum Prices,0
+2026-12-24 21:02:49,Negative Maximum Prices,0
+2026-12-24 21:02:49,Negative Modal Prices,0
+2026-12-24 21:02:49,Invalid Min-Max Price Ranges,0
+2026-12-24 21:02:49,Invalid Modal Price Ranges,0
+2026-12-24 21:04:05,Missing Values,0
+2026-12-24 21:04:05,Duplicate Records,0
+2026-12-24 21:04:05,Negative Minimum Prices,0
+2026-12-24 21:04:05,Negative Maximum Prices,0
+2026-12-24 21:04:05,Negative Modal Prices,0
+2026-12-24 21:04:05,Invalid Min-Max Price Ranges,0
+2026-12-24 21:04:05,Invalid Modal Price Ranges,0
+2026-12-24 21:24:40,Missing Values,0
+2026-12-24 21:24:40,Duplicate Records,0
+2026-12-24 21:24:40,Negative Minimum Prices,0
+2026-12-24 21:24:40,Negative Maximum Prices,0
+2026-12-24 21:24:40,Negative Modal Prices,0
+2026-12-24 21:24:40,Invalid Min-Max Price Ranges,0
+2026-12-24 21:24:40,Invalid Modal Price Ranges,0
+2026-12-24 21:44:18,Missing Values,0
+2026-12-24 21:44:18,Duplicate Records,0
+2026-12-24 21:44:18,Negative Minimum Prices,0
+2026-12-24 21:44:18,Negative Maximum Prices,0
+2026-12-24 21:44:18,Negative Modal Prices,0
+2026-12-24 21:44:18,Invalid Min-Max Price Ranges,0
+2026-12-24 21:44:18,Invalid Modal Price Ranges,0

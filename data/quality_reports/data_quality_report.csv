@@ -1,8 +1,8 @@
-quality_check,issue_count
-Missing Values,0
-Duplicate Records,0
-Negative Minimum Prices,0
-Negative Maximum Prices,0
-Negative Modal Prices,0
-Invalid Min-Max Price Ranges,0
-Invalid Modal Price Ranges,0
+run_timestamp,quality_check,issue_count
+2026-12-24 21:44:18,Missing Values,0
+2026-12-24 21:44:18,Duplicate Records,0
+2026-12-24 21:44:18,Negative Minimum Prices,0
+2026-12-24 21:44:18,Negative Maximum Prices,0
+2026-12-24 21:44:18,Negative Modal Prices,0
+2026-12-24 21:44:18,Invalid Min-Max Price Ranges,0
+2026-12-24 21:44:18,Invalid Modal Price Ranges,0
