@@ -1,0 +1,8 @@
+quality_check,issue_count
+Missing Values,0
+Duplicate Records,0
+Negative Minimum Prices,0
+Negative Maximum Prices,0
+Negative Modal Prices,0
+Invalid Min-Max Price Ranges,0
+Invalid Modal Price Ranges,0

@@ -25,7 +25,8 @@ pipeline_steps = [
     "clean_data.py",
     "validate_data.py",
     "load_data.py",
-    "market_insights.py"
+    "market_insights.py",
+    "data_quality_monitor.py"
 ]
 
 print("\n===================================")
