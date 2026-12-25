@@ -1,5 +1,7 @@
 
 import sys
+import time
+import subprocess
 from pathlib import Path
 from prefect import flow, task
 
@@ -20,26 +22,35 @@ PIPELINE_STEPS = [
 @task(name="Run Pipeline Stage", retries=0)
 def run_pipeline_stage(step):
 
-    import subprocess
+    start_time = time.time()
 
     print(f"\nStarting: {step}")
+    print(f"Start time: {time.strftime('%Y-%m-%d %H:%M:%S')}")
 
     result = subprocess.run(
         [sys.executable, str(PROJECT_FOLDER / step)],
         cwd=PROJECT_FOLDER
     )
 
+    execution_time = time.time() - start_time
+
     if result.returncode != 0:
+        print(f"Failed stage: {step}")
+        print(f"Execution time: {execution_time:.2f} seconds")
+
         raise RuntimeError(
             f"Pipeline failed at {step}. "
             f"Exit code: {result.returncode}"
         )
 
     print(f"Completed: {step}")
+    print(f"Execution time: {execution_time:.2f} seconds")
 
 
 @flow(name="FreshFlow AI Automated Data Pipeline")
 def freshflow_ai_flow():
+
+    start_time = time.time()
 
     print("\n===== FRESHFLOW AI PREFECT PIPELINE =====")
 
@@ -47,6 +58,10 @@ def freshflow_ai_flow():
         run_pipeline_stage(step)
 
     print("\n===== FRESHFLOW AI PIPELINE COMPLETED =====")
+
+    total_time = time.time() - start_time
+
+    print(f"\nTotal Pipeline Execution Time: {total_time:.2f} seconds")
 
 
 if __name__ == "__main__":
