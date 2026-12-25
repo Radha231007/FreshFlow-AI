@@ -4,6 +4,7 @@ import time
 import subprocess
 from pathlib import Path
 from prefect import flow, task
+from failure_notifier import notify_failure
 
 # Locate the project folder
 PROJECT_FOLDER = Path(__file__).parent
@@ -32,19 +33,25 @@ def run_pipeline_stage(step):
         cwd=PROJECT_FOLDER
     )
 
+   
     execution_time = time.time() - start_time
 
     if result.returncode != 0:
         print(f"Failed stage: {step}")
         print(f"Execution time: {execution_time:.2f} seconds")
 
-        raise RuntimeError(
+        error_message = (
             f"Pipeline failed at {step}. "
             f"Exit code: {result.returncode}"
         )
 
+        notify_failure(step, error_message)
+
+        raise RuntimeError(error_message)
+
     print(f"Completed: {step}")
     print(f"Execution time: {execution_time:.2f} seconds")
+
 
 
 @flow(name="FreshFlow AI Automated Data Pipeline")
