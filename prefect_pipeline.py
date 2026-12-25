@@ -20,7 +20,11 @@ PIPELINE_STEPS = [
 ]
 
 
-@task(name="Run Pipeline Stage", retries=0)
+@task(
+    name="Run Pipeline Stage",
+    retries=2,
+    retry_delay_seconds=10
+)
 def run_pipeline_stage(step):
 
     start_time = time.time()
@@ -33,10 +37,10 @@ def run_pipeline_stage(step):
         cwd=PROJECT_FOLDER
     )
 
-   
     execution_time = time.time() - start_time
 
     if result.returncode != 0:
+
         print(f"Failed stage: {step}")
         print(f"Execution time: {execution_time:.2f} seconds")
 
@@ -45,13 +49,10 @@ def run_pipeline_stage(step):
             f"Exit code: {result.returncode}"
         )
 
-        notify_failure(step, error_message)
-
         raise RuntimeError(error_message)
 
     print(f"Completed: {step}")
     print(f"Execution time: {execution_time:.2f} seconds")
-
 
 
 @flow(name="FreshFlow AI Automated Data Pipeline")
@@ -62,7 +63,15 @@ def freshflow_ai_flow():
     print("\n===== FRESHFLOW AI PREFECT PIPELINE =====")
 
     for step in PIPELINE_STEPS:
-        run_pipeline_stage(step)
+
+        try:
+            run_pipeline_stage(step)
+
+        except Exception as error:
+
+            notify_failure(step, str(error))
+
+            raise
 
     print("\n===== FRESHFLOW AI PIPELINE COMPLETED =====")
 
