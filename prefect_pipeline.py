@@ -3,11 +3,16 @@ import sys
 import time
 import subprocess
 from pathlib import Path
+from datetime import datetime
+
 from prefect import flow, task
 from failure_notifier import notify_failure
+from pipeline_run_history import record_pipeline_run
+
 
 # Locate the project folder
 PROJECT_FOLDER = Path(__file__).parent
+
 
 # Define all pipeline stages
 PIPELINE_STEPS = [
@@ -59,25 +64,57 @@ def run_pipeline_stage(step):
 def freshflow_ai_flow():
 
     start_time = time.time()
+    start_datetime = datetime.now().isoformat()
+
+    failed_stage = ""
 
     print("\n===== FRESHFLOW AI PREFECT PIPELINE =====")
 
-    for step in PIPELINE_STEPS:
+    try:
 
-        try:
-            run_pipeline_stage(step)
+        for step in PIPELINE_STEPS:
 
-        except Exception as error:
+            try:
+                run_pipeline_stage(step)
 
-            notify_failure(step, str(error))
+            except Exception as error:
 
-            raise
+                failed_stage = step
 
-    print("\n===== FRESHFLOW AI PIPELINE COMPLETED =====")
+                notify_failure(step, str(error))
 
-    total_time = time.time() - start_time
+                raise
 
-    print(f"\nTotal Pipeline Execution Time: {total_time:.2f} seconds")
+        print("\n===== FRESHFLOW AI PIPELINE COMPLETED =====")
+
+        total_time = time.time() - start_time
+
+        print(
+            f"\nTotal Pipeline Execution Time: "
+            f"{total_time:.2f} seconds"
+        )
+
+        record_pipeline_run(
+            start_time=start_datetime,
+            end_time=datetime.now().isoformat(),
+            status="SUCCESS",
+            duration_seconds=total_time,
+            failed_stage=""
+        )
+
+    except Exception:
+
+        total_time = time.time() - start_time
+
+        record_pipeline_run(
+            start_time=start_datetime,
+            end_time=datetime.now().isoformat(),
+            status="FAILED",
+            duration_seconds=total_time,
+            failed_stage=failed_stage
+        )
+
+        raise
 
 
 if __name__ == "__main__":
