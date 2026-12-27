@@ -688,6 +688,95 @@ if not df.empty:
 else:
 
     st.info("No pipeline records available for alert analysis.")
+    # --------------------------------------------------
+# 8.11 EXECUTION DURATION INSIGHTS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Execution Duration Insights")
+
+duration_insights = df.dropna(
+    subset=["duration_seconds"]
+).copy()
+
+# Remove invalid negative durations
+duration_insights = duration_insights[
+    duration_insights["duration_seconds"] >= 0
+]
+
+if not duration_insights.empty:
+
+    durations = duration_insights["duration_seconds"]
+
+    # Calculate execution statistics
+    fastest_duration = durations.min()
+    slowest_duration = durations.max()
+    median_duration = durations.median()
+    percentile_90 = durations.quantile(0.90)
+
+    # Identify unusually slow executions
+    unusually_slow = duration_insights[
+        duration_insights["duration_seconds"] > percentile_90
+    ]
+
+    # Display metrics
+    insight_col1, insight_col2 = st.columns(2)
+
+    insight_col1.metric(
+        "Fastest Execution",
+        f"{fastest_duration:.2f} sec"
+    )
+
+    insight_col2.metric(
+        "Slowest Execution",
+        f"{slowest_duration:.2f} sec"
+    )
+
+    insight_col3, insight_col4 = st.columns(2)
+
+    insight_col3.metric(
+        "Median Execution Time",
+        f"{median_duration:.2f} sec"
+    )
+
+    insight_col4.metric(
+        "90th Percentile Duration",
+        f"{percentile_90:.2f} sec"
+    )
+
+    st.metric(
+        "Unusually Slow Runs",
+        len(unusually_slow)
+    )
+
+    # Display unusually slow execution records
+    st.subheader("Unusually Slow Pipeline Executions")
+
+    if not unusually_slow.empty:
+
+        st.dataframe(
+            unusually_slow[
+                [
+                    "run_id",
+                    "start_time",
+                    "status",
+                    "duration_seconds"
+                ]
+            ].sort_values(
+                "duration_seconds",
+                ascending=False
+            ),
+            width="stretch",
+            hide_index=True
+        )
+
+    else:
+        st.success("No unusually slow executions detected.")
+
+else:
+
+    st.info("No valid execution duration records available.")
 
 
 
