@@ -306,6 +306,85 @@ if not failure_df.empty:
 else:
     st.success("No failed pipeline executions found.")
 
+# --------------------------------------------------
+# 8.6 PIPELINE PERFORMANCE COMPARISON
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Performance Comparison")
+
+# Calculate average duration by status
+performance_data = df.dropna(
+    subset=["duration_seconds"]
+)
+
+if not performance_data.empty:
+
+    average_by_status = (
+        performance_data.groupby("status")[
+            "duration_seconds"
+        ].mean()
+    )
+
+    success_avg = average_by_status.get(
+        "SUCCESS", 0
+    )
+
+    failed_avg = average_by_status.get(
+        "FAILED", 0
+    )
+
+    fastest_run = performance_data.loc[
+        performance_data["duration_seconds"].idxmin()
+    ]
+
+    slowest_run = performance_data.loc[
+        performance_data["duration_seconds"].idxmax()
+    ]
+
+    # Display comparison metrics
+    col1, col2 = st.columns(2)
+
+    col1.metric(
+        "Average Successful Run",
+        f"{success_avg:.2f} sec"
+    )
+
+    col2.metric(
+        "Average Failed Run",
+        f"{failed_avg:.2f} sec"
+    )
+
+    st.subheader("Fastest Execution")
+
+    st.write(
+        f"Run ID: {fastest_run['run_id']}"
+    )
+
+    st.write(
+        f"Duration: {fastest_run['duration_seconds']:.2f} sec"
+    )
+
+    st.subheader("Slowest Execution")
+
+    st.write(
+        f"Run ID: {slowest_run['run_id']}"
+    )
+
+    st.write(
+        f"Duration: {slowest_run['duration_seconds']:.2f} sec"
+    )
+
+    # Performance comparison chart
+    st.subheader("Average Duration by Status")
+
+    st.bar_chart(average_by_status)
+
+else:
+    st.info("No execution duration data available.")
+
+
 
 
 # --------------------------------------------------
