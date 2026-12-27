@@ -1542,6 +1542,85 @@ else:
         "No valid execution duration data available "
         "for performance analysis."
     )
+    # --------------------------------------------------
+# 11.7 PIPELINE EXECUTION STATUS DISTRIBUTION
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Status Distribution")
+
+if not df.empty:
+
+    # Calculate execution status counts
+    status_summary = (
+        df["status"]
+        .value_counts()
+        .reset_index()
+    )
+
+    status_summary.columns = [
+        "Execution Status",
+        "Total Executions"
+    ]
+
+    total_status_runs = status_summary[
+        "Total Executions"
+    ].sum()
+
+    successful_runs = (
+        df["status"] == "SUCCESS"
+    ).sum()
+
+    failed_runs = (
+        df["status"] == "FAILED"
+    ).sum()
+
+    success_percentage = (
+        successful_runs / total_status_runs * 100
+        if total_status_runs > 0 else 0
+    )
+
+    # Display status metrics
+    status_col1, status_col2 = st.columns(2)
+
+    status_col1.metric(
+        "Successful Executions",
+        int(successful_runs)
+    )
+
+    status_col2.metric(
+        "Failed Executions",
+        int(failed_runs)
+    )
+
+    st.metric(
+        "Success Percentage",
+        f"{success_percentage:.2f}%"
+    )
+
+    # Display status distribution chart
+    st.subheader("Pipeline Status Distribution")
+
+    st.bar_chart(
+        status_summary.set_index("Execution Status")
+    )
+
+    # Display execution status table
+    st.subheader("Execution Status Summary")
+
+    st.dataframe(
+        status_summary,
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+
+    st.info(
+        "No pipeline execution records available "
+        "for status distribution analysis."
+    )
 
 
 # --------------------------------------------------
