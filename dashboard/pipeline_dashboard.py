@@ -2580,7 +2580,169 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+# --------------------------------------------------
+# 11.17 PIPELINE RESOURCE HEALTH TREND ANALYSIS
+# --------------------------------------------------
 
+st.divider()
+
+st.header("Pipeline Resource Health Trend Analysis")
+
+if resource_file.exists() and not resource_data.empty:
+
+    trend_data = resource_data.copy()
+
+    trend_data["timestamp"] = pd.to_datetime(
+        trend_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        trend_data[column] = pd.to_numeric(
+            trend_data[column],
+            errors="coerce"
+        )
+
+    trend_data = trend_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not trend_data.empty:
+
+        # Calculate resource health for every measurement
+
+        trend_data["CPU Health"] = trend_data[
+            "cpu_percent"
+        ].apply(
+            lambda value:
+                "Critical" if value >= 80
+                else "Warning" if value >= 60
+                else "Healthy"
+        )
+
+        trend_data["Memory Health"] = trend_data[
+            "memory_percent"
+        ].apply(
+            lambda value:
+                "Critical" if value >= 90
+                else "Warning" if value >= 80
+                else "Healthy"
+        )
+
+        trend_data["Runner Memory Health"] = trend_data[
+            "process_memory_mb"
+        ].apply(
+            lambda value:
+                "Critical" if value >= 500
+                else "Warning" if value >= 400
+                else "Healthy"
+        )
+
+        # Resource health trend charts
+
+        st.subheader("CPU Health Trend")
+
+        st.line_chart(
+            trend_data.set_index("timestamp")[
+                "cpu_percent"
+            ]
+        )
+
+        st.subheader("System Memory Health Trend")
+
+        st.line_chart(
+            trend_data.set_index("timestamp")[
+                "memory_percent"
+            ]
+        )
+
+        st.subheader("Runner Process Memory Health Trend")
+
+        st.line_chart(
+            trend_data.set_index("timestamp")[
+                "process_memory_mb"
+            ]
+        )
+
+        # Health status distribution
+
+        st.subheader("Resource Health Status Distribution")
+
+        health_counts = pd.DataFrame({
+            "Health Status": [
+                "Healthy",
+                "Warning",
+                "Critical"
+            ],
+            "CPU": [
+                (trend_data["CPU Health"] == "Healthy").sum(),
+                (trend_data["CPU Health"] == "Warning").sum(),
+                (trend_data["CPU Health"] == "Critical").sum()
+            ],
+            "System Memory": [
+                (trend_data["Memory Health"] == "Healthy").sum(),
+                (trend_data["Memory Health"] == "Warning").sum(),
+                (trend_data["Memory Health"] == "Critical").sum()
+            ],
+            "Runner Memory": [
+                (trend_data["Runner Memory Health"] == "Healthy").sum(),
+                (trend_data["Runner Memory Health"] == "Warning").sum(),
+                (trend_data["Runner Memory Health"] == "Critical").sum()
+            ]
+        })
+
+        st.dataframe(
+            health_counts,
+            hide_index=True,
+            width="stretch"
+        )
+
+        # Latest resource health summary
+
+        st.subheader("Latest Resource Health Status")
+
+        latest_health = trend_data.iloc[-1]
+
+        latest_summary = pd.DataFrame({
+            "Resource": [
+                "CPU",
+                "System Memory",
+                "Runner Process Memory"
+            ],
+            "Latest Usage": [
+                f"{latest_health['cpu_percent']:.2f}%",
+                f"{latest_health['memory_percent']:.2f}%",
+                f"{latest_health['process_memory_mb']:.2f} MB"
+            ],
+            "Health Status": [
+                latest_health["CPU Health"],
+                latest_health["Memory Health"],
+                latest_health["Runner Memory Health"]
+            ]
+        })
+
+        st.dataframe(
+            latest_summary,
+            hide_index=True,
+            width="stretch"
+        )
+
+    else:
+
+        st.info("No valid resource health trend data available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 
