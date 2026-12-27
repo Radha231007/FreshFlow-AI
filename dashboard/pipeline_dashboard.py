@@ -479,6 +479,96 @@ if not df.empty:
 else:
     st.info("No pipeline execution summary available.")
 
+# --------------------------------------------------
+# 8.8 PIPELINE RELIABILITY MONITORING
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Reliability Monitoring")
+
+reliability_data = df.dropna(
+    subset=["start_time"]
+).copy()
+
+if not reliability_data.empty:
+
+    # Extract execution date
+    reliability_data["execution_date"] = (
+        reliability_data["start_time"].dt.date
+    )
+
+    # Calculate daily execution statistics
+    daily_reliability = (
+        reliability_data.groupby("execution_date")
+        .agg(
+            total_runs=("run_id", "count"),
+            successful_runs=(
+                "status",
+                lambda x: (x == "SUCCESS").sum()
+            ),
+            failed_runs=(
+                "status",
+                lambda x: (x == "FAILED").sum()
+            )
+        )
+        .reset_index()
+    )
+
+    # Calculate daily success rate
+    daily_reliability["success_rate"] = (
+        daily_reliability["successful_runs"]
+        / daily_reliability["total_runs"]
+        * 100
+    )
+
+    # Display latest reliability metrics
+    latest_reliability = daily_reliability.iloc[-1]
+
+    reliability_col1, reliability_col2, reliability_col3 = (
+        st.columns(3)
+    )
+
+    reliability_col1.metric(
+        "Latest Daily Success Rate",
+        f"{latest_reliability['success_rate']:.2f}%"
+    )
+
+    reliability_col2.metric(
+        "Latest Daily Successful Runs",
+        int(latest_reliability["successful_runs"])
+    )
+
+    reliability_col3.metric(
+        "Latest Daily Failed Runs",
+        int(latest_reliability["failed_runs"])
+    )
+
+    # Display reliability trend
+    st.subheader("Daily Pipeline Success Rate Trend")
+
+    chart_data = daily_reliability.set_index(
+        "execution_date"
+    )[["success_rate"]]
+
+    st.line_chart(chart_data)
+
+    # Display daily execution summary
+    st.subheader("Daily Reliability Summary")
+
+    st.dataframe(
+        daily_reliability.sort_values(
+            "execution_date",
+            ascending=False
+        ),
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+    st.info("No execution date data available.")
+
+
 
 
 
