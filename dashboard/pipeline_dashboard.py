@@ -1940,7 +1940,8 @@ else:
         "No valid execution duration records available "
         "for efficiency analysis."
     )
-    # --------------------------------------------------
+    
+# --------------------------------------------------
 # 11.11 PIPELINE EXECUTION RESOURCE UTILIZATION ANALYSIS
 # --------------------------------------------------
 
@@ -1948,70 +1949,76 @@ st.divider()
 
 st.header("Pipeline Execution Resource Utilization Analysis")
 
-# Check whether resource monitoring data exists
-resource_columns = [
-    "cpu_percent",
-    "memory_percent"
-]
+# Locate resource monitoring CSV
+resource_file = (
+    PROJECT_ROOT
+    / "data"
+    / "pipeline_history"
+    / "resource_utilization.csv"
+)
 
-available_resource_columns = [
-    col for col in resource_columns
-    if col in df.columns
-]
+if resource_file.exists():
 
-if available_resource_columns:
-
-    resource_data = df[
-        available_resource_columns
-    ].dropna()
+    resource_data = pd.read_csv(resource_file)
 
     if not resource_data.empty:
 
         st.subheader("Resource Utilization Metrics")
 
-        if "cpu_percent" in resource_data.columns:
+        average_cpu = resource_data["cpu_percent"].mean()
+        average_memory = resource_data["memory_percent"].mean()
+        average_process_memory = resource_data["process_memory_mb"].mean()
 
-            average_cpu = resource_data[
-                "cpu_percent"
-            ].mean()
+        col1, col2, col3 = st.columns(3)
 
-            st.metric(
-                "Average CPU Utilization",
-                f"{average_cpu:.2f}%"
-            )
+        col1.metric(
+            "Average CPU Utilization",
+            f"{average_cpu:.2f}%"
+        )
 
-        if "memory_percent" in resource_data.columns:
+        col2.metric(
+            "Average System Memory",
+            f"{average_memory:.2f}%"
+        )
 
-            average_memory = resource_data[
-                "memory_percent"
-            ].mean()
+        col3.metric(
+            "Average Runner Memory",
+            f"{average_process_memory:.2f} MB"
+        )
 
-            st.metric(
-                "Average Memory Utilization",
-                f"{average_memory:.2f}%"
-            )
+        st.subheader("CPU Utilization Trend")
 
-        st.subheader("Resource Utilization Summary")
+        st.line_chart(
+            resource_data.set_index("timestamp")["cpu_percent"]
+        )
+
+        st.subheader("System Memory Utilization Trend")
+
+        st.line_chart(
+            resource_data.set_index("timestamp")["memory_percent"]
+        )
+
+        st.subheader("Runner Process Memory Trend")
+
+        st.line_chart(
+            resource_data.set_index("timestamp")["process_memory_mb"]
+        )
+
+        st.subheader("Resource Monitoring Records")
 
         st.dataframe(
-            resource_data.describe().round(2),
+            resource_data,
             width="stretch"
         )
 
     else:
 
-        st.info(
-            "Resource monitoring columns exist, "
-            "but no valid measurements are available."
-        )
+        st.info("Resource monitoring file contains no measurements.")
 
 else:
 
-    st.info(
-        "CPU and memory utilization measurements "
-        "are not currently collected by the pipeline. "
-        "Resource monitoring instrumentation is required."
-    )
+    st.warning("Resource monitoring CSV file was not found.")
+
 # --------------------------------------------------
 # 12. REFRESH BUTTON
 # --------------------------------------------------

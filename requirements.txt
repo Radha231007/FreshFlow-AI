@@ -3,5 +3,6 @@ numpy
 sqlalchemy
 psycopg2-binary
 requests
-python-dotenvpython 
+python-dotenv
 prefect==3.9.9
+psutil
