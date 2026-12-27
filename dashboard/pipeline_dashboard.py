@@ -5161,6 +5161,156 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.32 PIPELINE RESOURCE HEALTH ANALYTICS EXPORT
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Export")
+
+if resource_file.exists() and not resource_data.empty:
+
+    export_data = resource_data.copy()
+
+    export_data["timestamp"] = pd.to_datetime(
+        export_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        export_data[column] = pd.to_numeric(
+            export_data[column],
+            errors="coerce"
+        )
+
+    export_data = export_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not export_data.empty:
+
+        st.subheader("Export Overview")
+
+        st.metric(
+            "Available Records for Export",
+            len(export_data)
+        )
+
+        # Prepare detailed resource analytics
+
+        export_data["CPU Status"] = export_data[
+            "cpu_percent"
+        ].apply(
+            lambda value: (
+                "Critical" if value >= 80
+                else "Warning" if value >= 60
+                else "Healthy"
+            )
+        )
+
+        export_data["System Memory Status"] = export_data[
+            "memory_percent"
+        ].apply(
+            lambda value: (
+                "Critical" if value >= 90
+                else "Warning" if value >= 80
+                else "Healthy"
+            )
+        )
+
+        export_data["Runner Memory Status"] = export_data[
+            "process_memory_mb"
+        ].apply(
+            lambda value: (
+                "Critical" if value >= 500
+                else "Warning" if value >= 400
+                else "Healthy"
+            )
+        )
+
+        st.subheader("Export Preview")
+
+        st.dataframe(
+            export_data,
+            hide_index=True,
+            width="stretch"
+        )
+
+        # CSV export
+
+        csv_export = export_data.to_csv(index=False)
+
+        st.download_button(
+            label="Download Complete Resource Analytics CSV",
+            data=csv_export,
+            file_name="freshflow_resource_health_analytics.csv",
+            mime="text/csv"
+        )
+
+        # Summary export
+
+        export_summary = export_data[
+            [
+                "cpu_percent",
+                "memory_percent",
+                "process_memory_mb"
+            ]
+        ].agg(
+            ["mean", "min", "max", "median", "std"]
+        ).round(2)
+
+        summary_csv = export_summary.to_csv()
+
+        st.download_button(
+            label="Download Resource Analytics Summary CSV",
+            data=summary_csv,
+            file_name="freshflow_resource_analytics_summary.csv",
+            mime="text/csv"
+        )
+
+        # Text report export
+
+        export_report = (
+            "FRESHFLOW AI - RESOURCE HEALTH ANALYTICS REPORT\n\n"
+            f"Total Measurements: {len(export_data)}\n"
+            f"Average CPU Usage: {export_data['cpu_percent'].mean():.2f}%\n"
+            f"Average System Memory: {export_data['memory_percent'].mean():.2f}%\n"
+            f"Average Runner Memory: {export_data['process_memory_mb'].mean():.2f} MB\n"
+            f"Peak CPU Usage: {export_data['cpu_percent'].max():.2f}%\n"
+            f"Peak System Memory: {export_data['memory_percent'].max():.2f}%\n"
+            f"Peak Runner Memory: {export_data['process_memory_mb'].max():.2f} MB\n"
+        )
+
+        st.download_button(
+            label="Download Resource Health Text Report",
+            data=export_report,
+            file_name="freshflow_resource_health_report.txt",
+            mime="text/plain"
+        )
+
+        st.caption(
+            "Exports contain recorded resource measurements and calculated "
+            "health classifications. CPU and system memory are system-wide "
+            "metrics; runner memory represents the pipeline runner process."
+        )
+
+    else:
+
+        st.info("No valid resource analytics records available for export.")
+
+else:
+
+    st.info("Resource monitoring data is not available for export.")
 
 
 # --------------------------------------------------
