@@ -420,6 +420,66 @@ if not performance_data.empty:
 else:
     st.info("No execution duration data available.")
 
+# --------------------------------------------------
+# 8.7 PIPELINE EXECUTION SUMMARY
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Summary")
+
+if not df.empty:
+
+    # Calculate execution status distribution
+    execution_summary = (
+        df["status"]
+        .value_counts()
+        .reset_index()
+    )
+
+    execution_summary.columns = [
+        "Status",
+        "Number of Executions"
+    ]
+
+    # Display summary metrics
+    summary_col1, summary_col2, summary_col3 = st.columns(3)
+
+    summary_col1.metric(
+        "Total Executions",
+        total_runs
+    )
+
+    summary_col2.metric(
+        "Successful Executions",
+        int(successful_runs)
+    )
+
+    summary_col3.metric(
+        "Failed Executions",
+        int(failed_runs)
+    )
+
+    # Display status distribution
+    st.subheader("Execution Status Distribution")
+
+    st.bar_chart(
+        execution_summary.set_index("Status")
+    )
+
+    # Display detailed summary
+    st.subheader("Execution Summary Table")
+
+    st.dataframe(
+        execution_summary,
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+    st.info("No pipeline execution summary available.")
+
+
 
 
 
