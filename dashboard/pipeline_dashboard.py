@@ -4631,6 +4631,223 @@ if resource_file.exists() and not resource_data.empty:
 
 else:
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.29 PIPELINE RESOURCE HEALTH ANALYTICS ALERTS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Alerts")
+
+if resource_file.exists() and not resource_data.empty:
+
+    alerts_data = resource_data.copy()
+
+    alerts_data["timestamp"] = pd.to_datetime(
+        alerts_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        alerts_data[column] = pd.to_numeric(
+            alerts_data[column],
+            errors="coerce"
+        )
+
+    alerts_data = alerts_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not alerts_data.empty:
+
+        # Define resource warning and critical thresholds
+
+        cpu_warning = 60
+        cpu_critical = 80
+
+        memory_warning = 80
+        memory_critical = 90
+
+        runner_warning = 400
+        runner_critical = 500
+
+        # Get latest measurements
+
+        latest = alerts_data.iloc[-1]
+
+        st.subheader("Latest Resource Health Measurements")
+
+        alert_col1, alert_col2, alert_col3 = st.columns(3)
+
+        alert_col1.metric(
+            "Latest CPU Usage",
+            f"{latest['cpu_percent']:.2f}%"
+        )
+
+        alert_col2.metric(
+            "Latest System Memory",
+            f"{latest['memory_percent']:.2f}%"
+        )
+
+        alert_col3.metric(
+            "Latest Runner Memory",
+            f"{latest['process_memory_mb']:.2f} MB"
+        )
+
+        # Evaluate resource conditions
+
+        resource_alerts = []
+
+        def evaluate_resource_alert(
+            resource_name,
+            value,
+            warning,
+            critical,
+            unit
+        ):
+
+            if value >= critical:
+
+                resource_alerts.append({
+                    "Resource": resource_name,
+                    "Value": f"{value:.2f} {unit}",
+                    "Status": "Critical",
+                    "Threshold": f"{critical} {unit}"
+                })
+
+            elif value >= warning:
+
+                resource_alerts.append({
+                    "Resource": resource_name,
+                    "Value": f"{value:.2f} {unit}",
+                    "Status": "Warning",
+                    "Threshold": f"{warning} {unit}"
+                })
+
+            else:
+
+                resource_alerts.append({
+                    "Resource": resource_name,
+                    "Value": f"{value:.2f} {unit}",
+                    "Status": "Healthy",
+                    "Threshold": f"{warning} {unit}"
+                })
+
+        evaluate_resource_alert(
+            "CPU Usage",
+            latest["cpu_percent"],
+            cpu_warning,
+            cpu_critical,
+            "%"
+        )
+
+        evaluate_resource_alert(
+            "System Memory Usage",
+            latest["memory_percent"],
+            memory_warning,
+            memory_critical,
+            "%"
+        )
+
+        evaluate_resource_alert(
+            "Runner Memory",
+            latest["process_memory_mb"],
+            runner_warning,
+            runner_critical,
+            "MB"
+        )
+
+        alert_results = pd.DataFrame(resource_alerts)
+
+        st.subheader("Resource Alert Status")
+
+        st.dataframe(
+            alert_results,
+            hide_index=True,
+            width="stretch"
+        )
+
+        # Display alert notifications
+
+        st.subheader("Resource Health Notifications")
+
+        critical_count = sum(
+            1 for alert in resource_alerts
+            if alert["Status"] == "Critical"
+        )
+
+        warning_count = sum(
+            1 for alert in resource_alerts
+            if alert["Status"] == "Warning"
+        )
+
+        healthy_count = sum(
+            1 for alert in resource_alerts
+            if alert["Status"] == "Healthy"
+        )
+
+        if critical_count > 0:
+
+            st.error(
+                f"{critical_count} critical resource condition(s) detected."
+            )
+
+        if warning_count > 0:
+
+            st.warning(
+                f"{warning_count} resource warning(s) detected."
+            )
+
+        if critical_count == 0 and warning_count == 0:
+
+            st.success(
+                "All monitored resources are within configured thresholds."
+            )
+
+        notification_summary = pd.DataFrame({
+            "Alert Category": [
+                "Critical",
+                "Warning",
+                "Healthy"
+            ],
+            "Count": [
+                critical_count,
+                warning_count,
+                healthy_count
+            ]
+        })
+
+        st.subheader("Alert Summary")
+
+        st.dataframe(
+            notification_summary,
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.caption(
+            "Alerts evaluate the latest recorded measurement. "
+            "CPU and system memory are system-wide metrics, while "
+            "runner memory represents the pipeline runner process. "
+            "These are dashboard alerts, not external notifications."
+        )
+
+    else:
+
+        st.info("No valid resource alert data available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 # --------------------------------------------------
