@@ -3674,6 +3674,194 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.23 PIPELINE RESOURCE HEALTH REPORT GENERATION
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Report Generation")
+
+if resource_file.exists() and not resource_data.empty:
+
+    report_data = resource_data.copy()
+
+    report_data["timestamp"] = pd.to_datetime(
+        report_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        report_data[column] = pd.to_numeric(
+            report_data[column],
+            errors="coerce"
+        )
+
+    report_data = report_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not report_data.empty:
+
+        latest = report_data.iloc[-1]
+
+        cpu = latest["cpu_percent"]
+        memory = latest["memory_percent"]
+        runner_memory = latest["process_memory_mb"]
+
+        def report_health(value, warning_limit, critical_limit):
+
+            if value >= critical_limit:
+                return "Critical"
+
+            elif value >= warning_limit:
+                return "Warning"
+
+            return "Healthy"
+
+        cpu_status = report_health(cpu, 60, 80)
+        memory_status = report_health(memory, 80, 90)
+        runner_status = report_health(runner_memory, 400, 500)
+
+        statuses = [
+            cpu_status,
+            memory_status,
+            runner_status
+        ]
+
+        if "Critical" in statuses:
+            overall_status = "Critical"
+        elif "Warning" in statuses:
+            overall_status = "Warning"
+        else:
+            overall_status = "Healthy"
+
+        # Build report summary
+
+        st.subheader("Resource Health Report Overview")
+
+        report_col1, report_col2, report_col3 = st.columns(3)
+
+        report_col1.metric(
+            "Overall Health",
+            overall_status
+        )
+
+        report_col2.metric(
+            "Total Measurements",
+            len(report_data)
+        )
+
+        report_col3.metric(
+            "Latest Measurement",
+            latest["timestamp"].strftime("%d-%m-%Y %H:%M:%S")
+        )
+
+        # Create report content
+
+        report_lines = [
+            "FRESHFLOW AI - PIPELINE RESOURCE HEALTH REPORT",
+            "=" * 55,
+            "",
+            f"Report Generated: {pd.Timestamp.now()}",
+            f"Total Measurements: {len(report_data)}",
+            f"First Measurement: {report_data['timestamp'].iloc[0]}",
+            f"Latest Measurement: {latest['timestamp']}",
+            "",
+            "OVERALL RESOURCE HEALTH",
+            "-" * 30,
+            f"Overall Status: {overall_status}",
+            "",
+            "LATEST RESOURCE MEASUREMENTS",
+            "-" * 30,
+            f"CPU Usage: {cpu:.2f}% - {cpu_status}",
+            f"System Memory: {memory:.2f}% - {memory_status}",
+            f"Runner Process Memory: {runner_memory:.2f} MB - {runner_status}",
+            "",
+            "HISTORICAL RESOURCE AVERAGES",
+            "-" * 30,
+            f"Average CPU: {report_data['cpu_percent'].mean():.2f}%",
+            f"Average System Memory: {report_data['memory_percent'].mean():.2f}%",
+            f"Average Runner Memory: {report_data['process_memory_mb'].mean():.2f} MB",
+            "",
+            "HEALTH THRESHOLDS",
+            "-" * 30,
+            "CPU: Warning at 60%, Critical at 80%",
+            "System Memory: Warning at 80%, Critical at 90%",
+            "Runner Memory: Warning at 400 MB, Critical at 500 MB",
+            "",
+            "RESOURCE RECOMMENDATIONS",
+            "-" * 30
+        ]
+
+        if cpu_status == "Critical":
+            report_lines.append("CPU: Review CPU-intensive processing.")
+        elif cpu_status == "Warning":
+            report_lines.append("CPU: Monitor CPU usage.")
+        else:
+            report_lines.append("CPU: Usage is within the healthy range.")
+
+        if memory_status == "Critical":
+            report_lines.append("System Memory: Review memory-intensive applications.")
+        elif memory_status == "Warning":
+            report_lines.append("System Memory: Monitor available system memory.")
+        else:
+            report_lines.append("System Memory: Usage is within the healthy range.")
+
+        if runner_status == "Critical":
+            report_lines.append("Runner Memory: Investigate runner memory consumption.")
+        elif runner_status == "Warning":
+            report_lines.append("Runner Memory: Monitor runner memory usage.")
+        else:
+            report_lines.append("Runner Memory: Usage is within the healthy range.")
+
+        report_lines.extend([
+            "",
+            "NOTE",
+            "-" * 30,
+            "CPU and system memory are system-wide measurements.",
+            "Runner memory measures the main pipeline process.",
+            "This report is based on recorded resource measurements.",
+            ""
+        ])
+
+        resource_report = "\n".join(report_lines)
+
+        # Display report
+
+        st.subheader("Generated Resource Health Report")
+
+        st.text_area(
+            "Report Preview",
+            resource_report,
+            height=450
+        )
+
+        # Download report
+
+        st.download_button(
+            label="Download Resource Health Report",
+            data=resource_report,
+            file_name="freshflow_resource_health_report.txt",
+            mime="text/plain"
+        )
+
+    else:
+
+        st.info("No valid resource measurements available for report generation.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 
