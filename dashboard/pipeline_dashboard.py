@@ -4987,6 +4987,180 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.31 PIPELINE RESOURCE HEALTH ANALYTICS DASHBOARD SUMMARY
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Dashboard Summary")
+
+if resource_file.exists() and not resource_data.empty:
+
+    dashboard_summary_data = resource_data.copy()
+
+    dashboard_summary_data["timestamp"] = pd.to_datetime(
+        dashboard_summary_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        dashboard_summary_data[column] = pd.to_numeric(
+            dashboard_summary_data[column],
+            errors="coerce"
+        )
+
+    dashboard_summary_data = dashboard_summary_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not dashboard_summary_data.empty:
+
+        total_records = len(dashboard_summary_data)
+
+        avg_cpu = dashboard_summary_data["cpu_percent"].mean()
+        avg_memory = dashboard_summary_data["memory_percent"].mean()
+        avg_runner = dashboard_summary_data["process_memory_mb"].mean()
+
+        latest_record = dashboard_summary_data.iloc[-1]
+
+        st.subheader("Dashboard Summary Overview")
+
+        dashboard_col1, dashboard_col2, dashboard_col3, dashboard_col4 = st.columns(4)
+
+        dashboard_col1.metric(
+            "Total Measurements",
+            total_records
+        )
+
+        dashboard_col2.metric(
+            "Average CPU Usage",
+            f"{avg_cpu:.2f}%"
+        )
+
+        dashboard_col3.metric(
+            "Average System Memory",
+            f"{avg_memory:.2f}%"
+        )
+
+        dashboard_col4.metric(
+            "Average Runner Memory",
+            f"{avg_runner:.2f} MB"
+        )
+
+        st.subheader("Latest Resource Measurements")
+
+        latest_col1, latest_col2, latest_col3 = st.columns(3)
+
+        latest_col1.metric(
+            "Latest CPU",
+            f"{latest_record['cpu_percent']:.2f}%"
+        )
+
+        latest_col2.metric(
+            "Latest System Memory",
+            f"{latest_record['memory_percent']:.2f}%"
+        )
+
+        latest_col3.metric(
+            "Latest Runner Memory",
+            f"{latest_record['process_memory_mb']:.2f} MB"
+        )
+
+        st.subheader("Resource Health Dashboard Charts")
+
+        st.line_chart(
+            dashboard_summary_data.set_index("timestamp")[
+                ["cpu_percent", "memory_percent"]
+            ]
+        )
+
+        st.line_chart(
+            dashboard_summary_data.set_index("timestamp")[
+                ["process_memory_mb"]
+            ]
+        )
+
+        st.subheader("Resource Health Dashboard Summary Table")
+
+        dashboard_summary_table = pd.DataFrame({
+            "Resource": [
+                "CPU Usage",
+                "System Memory Usage",
+                "Runner Memory"
+            ],
+            "Average": [
+                avg_cpu,
+                avg_memory,
+                avg_runner
+            ],
+            "Latest": [
+                latest_record["cpu_percent"],
+                latest_record["memory_percent"],
+                latest_record["process_memory_mb"]
+            ],
+            "Peak": [
+                dashboard_summary_data["cpu_percent"].max(),
+                dashboard_summary_data["memory_percent"].max(),
+                dashboard_summary_data["process_memory_mb"].max()
+            ]
+        })
+
+        st.dataframe(
+            dashboard_summary_table.round(2),
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.subheader("Dashboard Health Assessment")
+
+        if (
+            avg_cpu >= 80
+            or avg_memory >= 90
+            or avg_runner >= 500
+        ):
+            st.error(
+                "Resource health requires attention. "
+                "At least one average measurement is at a critical level."
+            )
+
+        elif (
+            avg_cpu >= 60
+            or avg_memory >= 80
+            or avg_runner >= 400
+        ):
+            st.warning(
+                "Resource health requires monitoring. "
+                "At least one average measurement is at a warning level."
+            )
+
+        else:
+            st.success(
+                "Average resource measurements are within configured healthy ranges."
+            )
+
+        st.caption(
+            "This dashboard summary uses recorded resource measurements. "
+            "CPU and system memory are system-wide metrics; runner memory "
+            "represents the pipeline runner process."
+        )
+
+    else:
+
+        st.info("No valid dashboard summary measurements available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 # --------------------------------------------------
