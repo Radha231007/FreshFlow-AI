@@ -6129,6 +6129,116 @@ if resource_export_history_file.exists():
 else:
 
     st.info("Save an export history record to generate a report.")
+    # --------------------------------------------------
+# 11.40 PIPELINE RESOURCE HEALTH ANALYTICS EXPORT HISTORY REPORT HISTORY
+# --------------------------------------------------
+
+st.divider()
+
+st.header(
+    "Pipeline Resource Health Analytics Export History Report History"
+)
+
+report_archive_file = Path(
+    "data/pipeline_history/resource_export_report_history.csv"
+)
+
+if resource_export_history_file.exists():
+
+    saved_report_history = pd.read_csv(
+        resource_export_history_file
+    )
+
+    if not saved_report_history.empty:
+
+        st.subheader("Report History Management")
+
+        st.write(
+            "Save a record whenever an export history analytics report "
+            "is generated and downloaded."
+        )
+
+        if st.button("Save Report Generation History"):
+
+            report_record = pd.DataFrame([{
+                "report_timestamp": pd.Timestamp.now().strftime(
+                    "%Y-%m-%d %H:%M:%S"
+                ),
+                "report_name": "FreshFlow Resource Export History Analytics Report",
+                "total_export_events": len(saved_report_history),
+                "total_measurement_records": int(
+                    pd.to_numeric(
+                        saved_report_history["total_records"],
+                        errors="coerce"
+                    ).fillna(0).sum()
+                ),
+                "report_file_name": (
+                    "freshflow_export_history_analytics_report.txt"
+                )
+            }])
+
+            report_archive_file.parent.mkdir(
+                parents=True,
+                exist_ok=True
+            )
+
+            if report_archive_file.exists():
+
+                previous_reports = pd.read_csv(
+                    report_archive_file
+                )
+
+                updated_reports = pd.concat(
+                    [previous_reports, report_record],
+                    ignore_index=True
+                )
+
+            else:
+
+                updated_reports = report_record
+
+            updated_reports.to_csv(
+                report_archive_file,
+                index=False
+            )
+
+            st.success(
+                "Report generation history saved successfully."
+            )
+
+        st.subheader("Saved Report History")
+
+        if report_archive_file.exists():
+
+            report_archive = pd.read_csv(
+                report_archive_file
+            )
+
+            st.metric(
+                "Total Report History Records",
+                len(report_archive)
+            )
+
+            st.dataframe(
+                report_archive,
+                hide_index=True,
+                width="stretch"
+            )
+
+        else:
+
+            st.info(
+                "No report history records saved yet. "
+                "Click the button above to create the first record."
+            )
+
+    else:
+
+        st.info("No export history records are available.")
+
+else:
+
+    st.info("Export history data is not available.")
 
 
 # --------------------------------------------------
