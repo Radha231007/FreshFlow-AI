@@ -2439,6 +2439,148 @@ else:
         "Resource monitoring data is not available."
     )
 
+# --------------------------------------------------
+# 11.16 PIPELINE RESOURCE HEALTH STATUS DASHBOARD
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Status Dashboard")
+
+if resource_file.exists() and not resource_data.empty:
+
+    health_data = resource_data.copy()
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        health_data[column] = pd.to_numeric(
+            health_data[column],
+            errors="coerce"
+        )
+
+    health_data = health_data.dropna(
+        subset=[
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    )
+
+    if not health_data.empty:
+
+        latest = health_data.iloc[-1]
+
+        cpu = latest["cpu_percent"]
+        memory = latest["memory_percent"]
+        process_memory = latest["process_memory_mb"]
+
+        # Health classification
+        def get_resource_health(value, warning_limit, critical_limit):
+
+            if value >= critical_limit:
+                return "Critical"
+
+            elif value >= warning_limit:
+                return "Warning"
+
+            return "Healthy"
+
+        cpu_health = get_resource_health(
+            cpu, 60, 80
+        )
+
+        memory_health = get_resource_health(
+            memory, 80, 90
+        )
+
+        process_health = get_resource_health(
+            process_memory, 400, 500
+        )
+
+        health_values = [
+            cpu_health,
+            memory_health,
+            process_health
+        ]
+
+        if "Critical" in health_values:
+            overall_health = "Critical"
+
+        elif "Warning" in health_values:
+            overall_health = "Warning"
+
+        else:
+            overall_health = "Healthy"
+
+        st.subheader("Overall Resource Health")
+
+        if overall_health == "Critical":
+            st.error(f"Overall Resource Health: {overall_health}")
+
+        elif overall_health == "Warning":
+            st.warning(f"Overall Resource Health: {overall_health}")
+
+        else:
+            st.success(f"Overall Resource Health: {overall_health}")
+
+        st.subheader("Individual Resource Health")
+
+        health_col1, health_col2, health_col3 = st.columns(3)
+
+        health_col1.metric(
+            "CPU Health",
+            cpu_health,
+            f"{cpu:.2f}%"
+        )
+
+        health_col2.metric(
+            "System Memory Health",
+            memory_health,
+            f"{memory:.2f}%"
+        )
+
+        health_col3.metric(
+            "Runner Memory Health",
+            process_health,
+            f"{process_memory:.2f} MB"
+        )
+
+        st.subheader("Resource Health Summary")
+
+        health_summary = pd.DataFrame({
+            "Resource": [
+                "CPU",
+                "System Memory",
+                "Runner Process Memory"
+            ],
+            "Current Usage": [
+                cpu,
+                memory,
+                process_memory
+            ],
+            "Health Status": [
+                cpu_health,
+                memory_health,
+                process_health
+            ]
+        })
+
+        st.dataframe(
+            health_summary.round(2),
+            width="stretch"
+        )
+
+    else:
+
+        st.info("No valid measurements available for health analysis.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
+
 
 
 
