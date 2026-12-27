@@ -1,0 +1,286 @@
+
+import streamlit as st
+import pandas as pd
+import matplotlib.pyplot as plt
+from pathlib import Path
+
+# --------------------------------------------------
+# 1. PAGE CONFIGURATION
+# --------------------------------------------------
+
+st.set_page_config(
+    page_title="FreshFlow AI - Pipeline Monitoring",
+    page_icon="🌾",
+    layout="wide"
+)
+
+# --------------------------------------------------
+# 2. PROJECT PATHS
+# --------------------------------------------------
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+HISTORY_FILE = (
+    PROJECT_ROOT / "data" / "pipeline_history"
+    / "pipeline_run_history.csv"
+)
+
+REPORT_FILE = (
+    PROJECT_ROOT / "data" / "pipeline_history"
+    / "pipeline_performance_report.txt"
+)
+
+EXECUTION_CHART = (
+    PROJECT_ROOT / "data" / "pipeline_history"
+    / "pipeline_execution_trend.png"
+)
+
+STATUS_CHART = (
+    PROJECT_ROOT / "data" / "pipeline_history"
+    / "pipeline_run_status_trend.png"
+)
+
+# --------------------------------------------------
+# 3. DASHBOARD HEADER
+# --------------------------------------------------
+
+st.title("🌾 FreshFlow AI")
+st.subheader("Pipeline Monitoring Dashboard")
+
+st.caption(
+    "Monitor pipeline executions, performance, "
+    "success rates and failures."
+)
+
+st.divider()
+
+# --------------------------------------------------
+# 4. LOAD PIPELINE HISTORY
+# --------------------------------------------------
+
+if not HISTORY_FILE.exists():
+    st.error("Pipeline history CSV file not found.")
+    st.stop()
+
+try:
+    df = pd.read_csv(HISTORY_FILE)
+except Exception as error:
+    st.error(f"Unable to load pipeline history: {error}")
+    st.stop()
+
+required_columns = [
+    "run_id",
+    "start_time",
+    "end_time",
+    "status",
+    "duration_seconds",
+    "failed_stage"
+]
+
+missing_columns = [
+    column for column in required_columns
+    if column not in df.columns
+]
+
+if missing_columns:
+    st.error(f"Missing columns: {missing_columns}")
+    st.stop()
+
+df["duration_seconds"] = pd.to_numeric(
+    df["duration_seconds"],
+    errors="coerce"
+)
+
+df["start_time"] = pd.to_datetime(
+    df["start_time"],
+    errors="coerce"
+)
+
+df["end_time"] = pd.to_datetime(
+    df["end_time"],
+    errors="coerce"
+)
+
+df["status"] = df["status"].astype(str).str.upper()
+
+# --------------------------------------------------
+# 5. CALCULATE METRICS
+# --------------------------------------------------
+
+total_runs = len(df)
+
+successful_runs = (
+    df["status"] == "SUCCESS"
+).sum()
+
+failed_runs = (
+    df["status"] == "FAILED"
+).sum()
+
+success_rate = (
+    successful_runs / total_runs * 100
+    if total_runs > 0 else 0
+)
+
+average_duration = (
+    df["duration_seconds"].mean()
+    if not df.empty else 0
+)
+
+# --------------------------------------------------
+# 6. DISPLAY KPI CARDS
+# --------------------------------------------------
+
+st.header("Pipeline Performance Overview")
+
+col1, col2, col3, col4, col5 = st.columns(5)
+
+col1.metric("Total Runs", total_runs)
+col2.metric("Successful Runs", int(successful_runs))
+col3.metric("Failed Runs", int(failed_runs))
+col4.metric("Success Rate", f"{success_rate:.2f}%")
+col5.metric("Average Duration", f"{average_duration:.2f} sec")
+
+st.divider()
+
+# --------------------------------------------------
+# 7. PIPELINE STATUS CHART
+# --------------------------------------------------
+
+st.header("Pipeline Execution Status")
+
+if total_runs > 0:
+
+    status_counts = df["status"].value_counts()
+
+    fig, ax = plt.subplots(figsize=(7, 4))
+
+    status_counts.plot(kind="bar", ax=ax)
+
+    ax.set_title("Pipeline Execution Status")
+    ax.set_xlabel("Status")
+    ax.set_ylabel("Number of Runs")
+
+    st.pyplot(fig)
+    plt.close(fig)
+
+else:
+    st.info("No pipeline execution records available.")
+
+# --------------------------------------------------
+# 8. EXECUTION HISTORY
+# --------------------------------------------------
+
+st.header("Pipeline Execution History")
+
+display_columns = [
+    "run_id",
+    "start_time",
+    "end_time",
+    "status",
+    "duration_seconds",
+    "failed_stage"
+]
+
+st.dataframe(
+    df[display_columns].sort_values(
+        "start_time",
+        ascending=False
+    ),
+    width="stretch",
+    hide_index=True
+)
+
+# --------------------------------------------------
+# 9. EXECUTION DURATION TREND
+# --------------------------------------------------
+
+st.header("Pipeline Execution Duration Trend")
+
+duration_data = df.dropna(
+    subset=["start_time", "duration_seconds"]
+).sort_values("start_time")
+
+if not duration_data.empty:
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+
+    ax.plot(
+        duration_data["start_time"],
+        duration_data["duration_seconds"],
+        marker="o"
+    )
+
+    ax.set_title("Execution Duration Over Time")
+    ax.set_xlabel("Execution Time")
+    ax.set_ylabel("Duration (Seconds)")
+
+    fig.autofmt_xdate()
+
+    st.pyplot(fig)
+    plt.close(fig)
+
+else:
+    st.info("No duration data available.")
+
+# --------------------------------------------------
+# 10. EXISTING MONITORING CHARTS
+# --------------------------------------------------
+
+st.header("Generated Monitoring Reports")
+
+chart_col1, chart_col2 = st.columns(2)
+
+with chart_col1:
+
+    st.subheader("Execution Trend")
+
+    if EXECUTION_CHART.exists():
+        st.image(
+            str(EXECUTION_CHART),
+            width="stretch"
+        )
+    else:
+        st.info("Execution trend image not found.")
+
+with chart_col2:
+
+    st.subheader("Status Trend")
+
+    if STATUS_CHART.exists():
+        st.image(
+            str(STATUS_CHART),
+            width="stretch"
+        )
+    else:
+        st.info("Status trend image not found.")
+
+# --------------------------------------------------
+# 11. PERFORMANCE REPORT
+# --------------------------------------------------
+
+st.header("Pipeline Performance Report")
+
+if REPORT_FILE.exists():
+
+    report_text = REPORT_FILE.read_text(
+        encoding="utf-8"
+    )
+
+    st.text(report_text)
+
+else:
+    st.warning("Performance report not found.")
+
+# --------------------------------------------------
+# 12. REFRESH BUTTON
+# --------------------------------------------------
+
+st.divider()
+
+if st.button("🔄 Refresh Dashboard"):
+    st.rerun()
+
+st.caption(
+    "FreshFlow AI | Data Engineering Pipeline Monitoring"
+)
