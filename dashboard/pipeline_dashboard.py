@@ -777,6 +777,119 @@ if not duration_insights.empty:
 else:
 
     st.info("No valid execution duration records available.")
+    # --------------------------------------------------
+# 8.12 PIPELINE EXECUTION DISTRIBUTION ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Distribution Analysis")
+
+distribution_data = df.dropna(
+    subset=["duration_seconds"]
+).copy()
+
+distribution_data = distribution_data[
+    distribution_data["duration_seconds"] >= 0
+]
+
+if not distribution_data.empty:
+
+    # Calculate execution duration thresholds
+    durations = distribution_data["duration_seconds"]
+
+    fast_threshold = durations.quantile(0.33)
+    medium_threshold = durations.quantile(0.66)
+
+    # Categorize executions
+    def categorize_duration(duration):
+
+        if duration <= fast_threshold:
+            return "Fast"
+
+        elif duration <= medium_threshold:
+            return "Medium"
+
+        else:
+            return "Slow"
+
+    distribution_data["execution_category"] = (
+        distribution_data["duration_seconds"]
+        .apply(categorize_duration)
+    )
+
+    # Calculate category counts
+    category_counts = (
+        distribution_data["execution_category"]
+        .value_counts()
+        .reindex(
+            ["Fast", "Medium", "Slow"],
+            fill_value=0
+        )
+    )
+
+    # Calculate category percentages
+    category_percentages = (
+        category_counts / len(distribution_data) * 100
+    )
+
+    # Display category metrics
+    st.subheader("Execution Category Summary")
+
+    dist_col1, dist_col2, dist_col3 = st.columns(3)
+
+    dist_col1.metric(
+        "Fast Executions",
+        int(category_counts["Fast"]),
+        f"{category_percentages['Fast']:.2f}%"
+    )
+
+    dist_col2.metric(
+        "Medium Executions",
+        int(category_counts["Medium"]),
+        f"{category_percentages['Medium']:.2f}%"
+    )
+
+    dist_col3.metric(
+        "Slow Executions",
+        int(category_counts["Slow"]),
+        f"{category_percentages['Slow']:.2f}%"
+    )
+
+    # Display distribution chart
+    st.subheader("Execution Duration Distribution")
+
+    st.bar_chart(category_counts)
+
+    # Display percentage chart
+    st.subheader("Execution Percentage Distribution")
+
+    st.bar_chart(category_percentages)
+
+    # Display detailed execution records
+    st.subheader("Categorized Pipeline Executions")
+
+    st.dataframe(
+        distribution_data[
+            [
+                "run_id",
+                "status",
+                "duration_seconds",
+                "execution_category"
+            ]
+        ].sort_values(
+            "duration_seconds",
+            ascending=False
+        ),
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+
+    st.info(
+        "No valid execution duration records available."
+    )
 
 
 
