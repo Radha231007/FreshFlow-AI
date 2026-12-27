@@ -1064,6 +1064,106 @@ else:
     st.info(
         "No valid execution records available for ranking."
     )
+    # --------------------------------------------------
+# 8.15 PIPELINE EXECUTION STABILITY ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Stability Analysis")
+
+stability_data = df.dropna(
+    subset=["duration_seconds"]
+).copy()
+
+stability_data = stability_data[
+    stability_data["duration_seconds"] >= 0
+].sort_values("start_time")
+
+if len(stability_data) >= 2:
+
+    durations = stability_data["duration_seconds"]
+
+    # Calculate execution stability metrics
+    average_time = durations.mean()
+    standard_deviation = durations.std(ddof=0)
+
+    variability = (
+        standard_deviation / average_time * 100
+        if average_time > 0 else 0
+    )
+
+    # Classify pipeline stability
+    if variability <= 10:
+        stability_status = "Stable"
+
+    elif variability <= 25:
+        stability_status = "Moderately Stable"
+
+    else:
+        stability_status = "Unstable"
+
+    # Display stability metrics
+    stability_col1, stability_col2 = st.columns(2)
+
+    stability_col1.metric(
+        "Average Execution Time",
+        f"{average_time:.2f} sec"
+    )
+
+    stability_col2.metric(
+        "Standard Deviation",
+        f"{standard_deviation:.2f} sec"
+    )
+
+    stability_col3, stability_col4 = st.columns(2)
+
+    stability_col3.metric(
+        "Execution Time Variability",
+        f"{variability:.2f}%"
+    )
+
+    stability_col4.metric(
+        "Pipeline Stability",
+        stability_status
+    )
+
+    # Explain the result
+    st.info(
+        "Stability is estimated using the coefficient of "
+        "variation. Lower variability means more consistent "
+        "execution durations."
+    )
+
+    st.caption(
+        "Classification: Stable = 10% or less; "
+        "Moderately Stable = above 10% to 25%; "
+        "Unstable = above 25%. These are project-defined thresholds."
+    )
+
+    # Prepare duration trend chart
+    stability_chart = stability_data[
+        ["duration_seconds"]
+    ].reset_index(drop=True)
+
+    stability_chart.index = [
+        f"Run {i}"
+        for i in range(1, len(stability_chart) + 1)
+    ]
+
+    stability_chart["Average Duration"] = average_time
+
+    # Display stability chart
+    st.subheader("Execution Duration Consistency Trend")
+
+    st.line_chart(stability_chart)
+
+else:
+
+    st.info(
+        "At least two valid execution records are required "
+        "for stability analysis."
+    )
 
 
 
