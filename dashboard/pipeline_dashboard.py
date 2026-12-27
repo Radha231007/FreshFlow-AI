@@ -214,6 +214,99 @@ st.dataframe(
     hide_index=True
 )
 
+# --------------------------------------------------
+# 8.5 PIPELINE FAILURE ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Failure Analysis")
+
+# Identify failed executions
+failure_df = df[
+    df["status"] == "FAILED"
+].copy()
+
+# Calculate failure metrics
+failure_count = len(failure_df)
+
+failure_rate = (
+    failure_count / total_runs * 100
+    if total_runs > 0 else 0
+)
+
+# Display failure KPIs
+failure_col1, failure_col2 = st.columns(2)
+
+failure_col1.metric(
+    "Total Failed Executions",
+    failure_count
+)
+
+failure_col2.metric(
+    "Failure Rate",
+    f"{failure_rate:.2f}%"
+)
+
+# Identify most frequently failed stage
+valid_failed_stages = (
+    failure_df["failed_stage"]
+    .dropna()
+    .astype(str)
+    .str.strip()
+)
+
+valid_failed_stages = valid_failed_stages[
+    valid_failed_stages != ""
+]
+
+if not valid_failed_stages.empty:
+
+    stage_counts = valid_failed_stages.value_counts()
+
+    most_failed_stage = stage_counts.index[0]
+
+    st.subheader("Most Frequently Failed Stage")
+
+    st.metric(
+        "Stage",
+        most_failed_stage,
+        f"{stage_counts.iloc[0]} failures"
+    )
+
+    st.bar_chart(stage_counts)
+
+else:
+    st.info("No failed pipeline stages recorded.")
+
+# Display failed execution records
+st.subheader("Failed Execution Records")
+
+if not failure_df.empty:
+
+    failure_display = failure_df[
+        [
+            "run_id",
+            "start_time",
+            "end_time",
+            "duration_seconds",
+            "failed_stage"
+        ]
+    ].sort_values(
+        "start_time",
+        ascending=False
+    )
+
+    st.dataframe(
+        failure_display,
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+    st.success("No failed pipeline executions found.")
+
+
 
 # --------------------------------------------------
 # 9. EXECUTION DURATION TREND
