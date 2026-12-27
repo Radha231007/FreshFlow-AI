@@ -2018,6 +2018,107 @@ if resource_file.exists():
 else:
 
     st.warning("Resource monitoring CSV file was not found.")
+    # --------------------------------------------------
+# 11.12 PIPELINE RESOURCE UTILIZATION PERFORMANCE ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Utilization Performance Analysis")
+
+if resource_file.exists() and not resource_data.empty:
+
+    st.subheader("CPU Performance Analysis")
+
+    peak_cpu = resource_data["cpu_percent"].max()
+    minimum_cpu = resource_data["cpu_percent"].min()
+
+    cpu_col1, cpu_col2 = st.columns(2)
+
+    cpu_col1.metric(
+        "Peak CPU Utilization",
+        f"{peak_cpu:.2f}%"
+    )
+
+    cpu_col2.metric(
+        "Minimum CPU Utilization",
+        f"{minimum_cpu:.2f}%"
+    )
+
+    st.subheader("System Memory Performance Analysis")
+
+    peak_memory = resource_data["memory_percent"].max()
+    minimum_memory = resource_data["memory_percent"].min()
+
+    memory_col1, memory_col2 = st.columns(2)
+
+    memory_col1.metric(
+        "Peak System Memory",
+        f"{peak_memory:.2f}%"
+    )
+
+    memory_col2.metric(
+        "Minimum System Memory",
+        f"{minimum_memory:.2f}%"
+    )
+
+    st.subheader("Runner Process Memory Analysis")
+
+    peak_process_memory = resource_data[
+        "process_memory_mb"
+    ].max()
+
+    minimum_process_memory = resource_data[
+        "process_memory_mb"
+    ].min()
+
+    process_col1, process_col2 = st.columns(2)
+
+    process_col1.metric(
+        "Peak Runner Memory",
+        f"{peak_process_memory:.2f} MB"
+    )
+
+    process_col2.metric(
+        "Minimum Runner Memory",
+        f"{minimum_process_memory:.2f} MB"
+    )
+
+    st.subheader("Resource Performance Summary")
+
+    performance_summary = pd.DataFrame({
+        "Resource": [
+            "CPU Utilization",
+            "System Memory",
+            "Runner Process Memory"
+        ],
+        "Average": [
+            resource_data["cpu_percent"].mean(),
+            resource_data["memory_percent"].mean(),
+            resource_data["process_memory_mb"].mean()
+        ],
+        "Maximum": [
+            peak_cpu,
+            peak_memory,
+            peak_process_memory
+        ],
+        "Minimum": [
+            minimum_cpu,
+            minimum_memory,
+            minimum_process_memory
+        ]
+    })
+
+    st.dataframe(
+        performance_summary.round(2),
+        width="stretch"
+    )
+
+else:
+
+    st.info(
+        "Resource performance data is not available."
+    )
 
 # --------------------------------------------------
 # 12. REFRESH BUTTON
