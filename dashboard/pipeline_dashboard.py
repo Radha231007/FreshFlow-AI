@@ -568,6 +568,64 @@ if not reliability_data.empty:
 else:
     st.info("No execution date data available.")
 
+# --------------------------------------------------
+# 8.9 PIPELINE HEALTH SCORE
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Health Score")
+
+if total_runs > 0:
+
+    # Calculate overall health score
+    health_score = success_rate
+
+    # Determine health status
+    if health_score >= 95:
+        health_status = "Healthy"
+        health_message = "Pipeline performance is stable."
+
+    elif health_score >= 80:
+        health_status = "Needs Attention"
+        health_message = "Some pipeline executions have failed."
+
+    else:
+        health_status = "Critical"
+        health_message = "Pipeline reliability requires investigation."
+
+    # Display health score
+    health_col1, health_col2 = st.columns(2)
+
+    health_col1.metric(
+        "Overall Pipeline Health",
+        f"{health_score:.2f}%"
+    )
+
+    health_col2.metric(
+        "Health Status",
+        health_status
+    )
+
+    # Display progress indicator
+    st.progress(
+        min(max(health_score / 100, 0.0), 1.0)
+    )
+
+    st.info(health_message)
+
+    # Display supporting information
+    st.write(f"Total Executions: {total_runs}")
+    st.write(f"Successful Executions: {successful_runs}")
+    st.write(f"Failed Executions: {failed_runs}")
+
+else:
+    st.warning(
+        "Health score cannot be calculated because "
+        "no pipeline executions are available."
+    )
+
+
 
 
 
