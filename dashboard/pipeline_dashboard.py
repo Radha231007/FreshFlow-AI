@@ -2743,6 +2743,143 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.18 PIPELINE RESOURCE HEALTH SCORE ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Score Analysis")
+
+if resource_file.exists() and not resource_data.empty:
+
+    score_data = resource_data.copy()
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        score_data[column] = pd.to_numeric(
+            score_data[column],
+            errors="coerce"
+        )
+
+    score_data = score_data.dropna(
+        subset=[
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    )
+
+    if not score_data.empty:
+
+        latest_score = score_data.iloc[-1]
+
+        # Calculate individual resource scores.
+        # A higher score indicates lower resource usage.
+
+        cpu_score = max(
+            0,
+            100 - latest_score["cpu_percent"]
+        )
+
+        memory_score = max(
+            0,
+            100 - latest_score["memory_percent"]
+        )
+
+        runner_memory_score = max(
+            0,
+            100 - (
+                latest_score["process_memory_mb"] / 500 * 100
+            )
+        )
+
+        overall_score = (
+            cpu_score + memory_score + runner_memory_score
+        ) / 3
+
+        if overall_score >= 70:
+            score_status = "Good"
+
+        elif overall_score >= 40:
+            score_status = "Moderate"
+
+        else:
+            score_status = "Needs Attention"
+
+        st.subheader("Overall Resource Health Score")
+
+        st.metric(
+            "Resource Health Score",
+            f"{overall_score:.2f}/100",
+            score_status
+        )
+
+        st.progress(
+            min(max(overall_score / 100, 0.0), 1.0)
+        )
+
+        st.subheader("Individual Resource Scores")
+
+        score_col1, score_col2, score_col3 = st.columns(3)
+
+        score_col1.metric(
+            "CPU Score",
+            f"{cpu_score:.2f}/100"
+        )
+
+        score_col2.metric(
+            "System Memory Score",
+            f"{memory_score:.2f}/100"
+        )
+
+        score_col3.metric(
+            "Runner Memory Score",
+            f"{runner_memory_score:.2f}/100"
+        )
+
+        st.subheader("Resource Health Score Summary")
+
+        score_summary = pd.DataFrame({
+            "Resource": [
+                "CPU",
+                "System Memory",
+                "Runner Process Memory"
+            ],
+            "Usage": [
+                f"{latest_score['cpu_percent']:.2f}%",
+                f"{latest_score['memory_percent']:.2f}%",
+                f"{latest_score['process_memory_mb']:.2f} MB"
+            ],
+            "Health Score": [
+                cpu_score,
+                memory_score,
+                runner_memory_score
+            ]
+        })
+
+        st.dataframe(
+            score_summary.round(2),
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.caption(
+            "Scores are indicative resource-usage indicators, "
+            "not validated measures of pipeline performance. "
+            "The runner memory score uses a 500 MB reference limit."
+        )
+
+    else:
+
+        st.info("No valid resource measurements available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 
