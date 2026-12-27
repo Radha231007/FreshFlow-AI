@@ -4848,6 +4848,145 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.30 PIPELINE RESOURCE HEALTH ANALYTICS MONITORING
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Monitoring")
+
+if resource_file.exists() and not resource_data.empty:
+
+    monitoring_data = resource_data.copy()
+
+    monitoring_data["timestamp"] = pd.to_datetime(
+        monitoring_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        monitoring_data[column] = pd.to_numeric(
+            monitoring_data[column],
+            errors="coerce"
+        )
+
+    monitoring_data = monitoring_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not monitoring_data.empty:
+
+        latest = monitoring_data.iloc[-1]
+
+        st.subheader("Monitoring Overview")
+
+        monitor_col1, monitor_col2, monitor_col3 = st.columns(3)
+
+        monitor_col1.metric(
+            "Recorded Measurements",
+            len(monitoring_data)
+        )
+
+        monitor_col2.metric(
+            "Monitoring Start",
+            monitoring_data["timestamp"].iloc[0].strftime(
+                "%d-%m-%Y %H:%M:%S"
+            )
+        )
+
+        monitor_col3.metric(
+            "Latest Measurement",
+            latest["timestamp"].strftime(
+                "%d-%m-%Y %H:%M:%S"
+            )
+        )
+
+        st.subheader("Latest Resource Monitoring Status")
+
+        latest_monitoring = pd.DataFrame({
+            "Resource": [
+                "CPU Usage",
+                "System Memory Usage",
+                "Runner Memory"
+            ],
+            "Latest Value": [
+                f"{latest['cpu_percent']:.2f}%",
+                f"{latest['memory_percent']:.2f}%",
+                f"{latest['process_memory_mb']:.2f} MB"
+            ],
+            "Status": [
+                "Critical" if latest["cpu_percent"] >= 80
+                else "Warning" if latest["cpu_percent"] >= 60
+                else "Healthy",
+
+                "Critical" if latest["memory_percent"] >= 90
+                else "Warning" if latest["memory_percent"] >= 80
+                else "Healthy",
+
+                "Critical" if latest["process_memory_mb"] >= 500
+                else "Warning" if latest["process_memory_mb"] >= 400
+                else "Healthy"
+            ]
+        })
+
+        st.dataframe(
+            latest_monitoring,
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.subheader("Continuous Resource Monitoring Trends")
+
+        st.line_chart(
+            monitoring_data.set_index("timestamp")[
+                ["cpu_percent", "memory_percent"]
+            ]
+        )
+
+        st.line_chart(
+            monitoring_data.set_index("timestamp")[
+                ["process_memory_mb"]
+            ]
+        )
+
+        st.subheader("Monitoring Data Quality")
+
+        monitoring_col1, monitoring_col2 = st.columns(2)
+
+        monitoring_col1.metric(
+            "Valid Measurements",
+            len(monitoring_data)
+        )
+
+        monitoring_col2.metric(
+            "Invalid or Missing Measurements",
+            len(resource_data) - len(monitoring_data)
+        )
+
+        st.caption(
+            "This dashboard monitors the recorded resource measurements "
+            "when the dashboard refreshes. It does not independently "
+            "collect live metrics. CPU and system memory are system-wide "
+            "metrics; runner memory represents the pipeline runner process."
+        )
+
+    else:
+
+        st.info("No valid resource monitoring measurements available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 # --------------------------------------------------
