@@ -2299,6 +2299,147 @@ else:
 
     st.info("Resource monitoring data is not available.")
 
+# --------------------------------------------------
+# 11.15 PIPELINE RESOURCE USAGE ALERTS AND THRESHOLD MONITORING
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Usage Alerts and Threshold Monitoring")
+
+if resource_file.exists() and not resource_data.empty:
+
+    # Configurable monitoring thresholds
+    CPU_THRESHOLD = 80.0
+    MEMORY_THRESHOLD = 90.0
+    PROCESS_MEMORY_THRESHOLD = 500.0
+
+    # Get the latest resource measurements
+    alert_data = resource_data.copy()
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        alert_data[column] = pd.to_numeric(
+            alert_data[column],
+            errors="coerce"
+        )
+
+    alert_data = alert_data.dropna(
+        subset=[
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    )
+
+    if not alert_data.empty:
+
+        latest = alert_data.iloc[-1]
+
+        current_cpu = latest["cpu_percent"]
+        current_memory = latest["memory_percent"]
+        current_process_memory = latest["process_memory_mb"]
+
+        st.subheader("Latest Resource Measurements")
+
+        alert_col1, alert_col2, alert_col3 = st.columns(3)
+
+        alert_col1.metric(
+            "Latest CPU Usage",
+            f"{current_cpu:.2f}%"
+        )
+
+        alert_col2.metric(
+            "Latest System Memory",
+            f"{current_memory:.2f}%"
+        )
+
+        alert_col3.metric(
+            "Latest Runner Memory",
+            f"{current_process_memory:.2f} MB"
+        )
+
+        st.subheader("Resource Threshold Alerts")
+
+        alerts = []
+
+        if current_cpu >= CPU_THRESHOLD:
+            alerts.append(
+                f"CPU usage is high: {current_cpu:.2f}%"
+            )
+
+        if current_memory >= MEMORY_THRESHOLD:
+            alerts.append(
+                f"System memory usage is high: {current_memory:.2f}%"
+            )
+
+        if current_process_memory >= PROCESS_MEMORY_THRESHOLD:
+            alerts.append(
+                f"Runner process memory is high: "
+                f"{current_process_memory:.2f} MB"
+            )
+
+        if alerts:
+
+            for alert in alerts:
+                st.warning(f"Resource Alert: {alert}")
+
+            st.error("Resource monitoring detected threshold alerts.")
+
+        else:
+
+            st.success(
+                "All latest resource measurements are within "
+                "the configured thresholds."
+            )
+
+        st.subheader("Configured Resource Thresholds")
+
+        threshold_summary = pd.DataFrame({
+            "Resource": [
+                "CPU Usage",
+                "System Memory",
+                "Runner Process Memory"
+            ],
+            "Current Usage": [
+                current_cpu,
+                current_memory,
+                current_process_memory
+            ],
+            "Alert Threshold": [
+                CPU_THRESHOLD,
+                MEMORY_THRESHOLD,
+                PROCESS_MEMORY_THRESHOLD
+            ],
+            "Unit": [
+                "%",
+                "%",
+                "MB"
+            ]
+        })
+
+        st.dataframe(
+            threshold_summary.round(2),
+            width="stretch"
+        )
+
+    else:
+
+        st.info(
+            "No valid resource measurements are available "
+            "for alert monitoring."
+        )
+
+else:
+
+    st.info(
+        "Resource monitoring data is not available."
+    )
+
+
 
 
 # --------------------------------------------------
