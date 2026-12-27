@@ -4498,6 +4498,139 @@ if resource_file.exists() and not resource_data.empty:
 
 else:
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.28 PIPELINE RESOURCE HEALTH ANALYTICS TRENDS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Trends")
+
+if resource_file.exists() and not resource_data.empty:
+
+    trends_data = resource_data.copy()
+
+    trends_data["timestamp"] = pd.to_datetime(
+        trends_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        trends_data[column] = pd.to_numeric(
+            trends_data[column],
+            errors="coerce"
+        )
+
+    trends_data = trends_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not trends_data.empty:
+
+        # Resource usage trends
+
+        st.subheader("CPU and System Memory Trends")
+
+        st.line_chart(
+            trends_data.set_index("timestamp")[
+                ["cpu_percent", "memory_percent"]
+            ]
+        )
+
+        st.subheader("Pipeline Runner Memory Trend")
+
+        st.line_chart(
+            trends_data.set_index("timestamp")[
+                ["process_memory_mb"]
+            ]
+        )
+
+        # Calculate changes between measurements
+
+        trends_data["CPU Change"] = trends_data[
+            "cpu_percent"
+        ].diff()
+
+        trends_data["System Memory Change"] = trends_data[
+            "memory_percent"
+        ].diff()
+
+        trends_data["Runner Memory Change"] = trends_data[
+            "process_memory_mb"
+        ].diff()
+
+        st.subheader("Resource Usage Change Analysis")
+
+        change_col1, change_col2, change_col3 = st.columns(3)
+
+        change_col1.metric(
+            "Latest CPU Change",
+            f"{trends_data['CPU Change'].iloc[-1]:+.2f} percentage points"
+        )
+
+        change_col2.metric(
+            "Latest System Memory Change",
+            f"{trends_data['System Memory Change'].iloc[-1]:+.2f} percentage points"
+        )
+
+        change_col3.metric(
+            "Latest Runner Memory Change",
+            f"{trends_data['Runner Memory Change'].iloc[-1]:+.2f} MB"
+        )
+
+        # Trend summary
+
+        st.subheader("Resource Trend Summary")
+
+        trend_summary = pd.DataFrame({
+            "Resource": [
+                "CPU Usage",
+                "System Memory Usage",
+                "Runner Memory"
+            ],
+            "First Measurement": [
+                trends_data["cpu_percent"].iloc[0],
+                trends_data["memory_percent"].iloc[0],
+                trends_data["process_memory_mb"].iloc[0]
+            ],
+            "Latest Measurement": [
+                trends_data["cpu_percent"].iloc[-1],
+                trends_data["memory_percent"].iloc[-1],
+                trends_data["process_memory_mb"].iloc[-1]
+            ],
+            "Overall Change": [
+                trends_data["cpu_percent"].iloc[-1] - trends_data["cpu_percent"].iloc[0],
+                trends_data["memory_percent"].iloc[-1] - trends_data["memory_percent"].iloc[0],
+                trends_data["process_memory_mb"].iloc[-1] - trends_data["process_memory_mb"].iloc[0]
+            ]
+        })
+
+        st.dataframe(
+            trend_summary.round(2),
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.caption(
+            "Changes compare the latest and previous recorded measurements. "
+            "CPU and system memory are system-wide metrics; runner memory "
+            "represents the pipeline runner process."
+        )
+
+    else:
+        st.info("No valid resource trend data available.")
+
+else:
+    st.info("Resource monitoring data is not available.")
 
 
 # --------------------------------------------------
