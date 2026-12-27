@@ -3045,6 +3045,213 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.20 PIPELINE RESOURCE HEALTH RECOMMENDATIONS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Recommendations")
+
+if resource_file.exists() and not resource_data.empty:
+
+    recommendation_data = resource_data.copy()
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        recommendation_data[column] = pd.to_numeric(
+            recommendation_data[column],
+            errors="coerce"
+        )
+
+    recommendation_data = recommendation_data.dropna(
+        subset=[
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    )
+
+    if not recommendation_data.empty:
+
+        latest_resource = recommendation_data.iloc[-1]
+
+        cpu = latest_resource["cpu_percent"]
+        memory = latest_resource["memory_percent"]
+        process_memory = latest_resource["process_memory_mb"]
+
+        recommendations = []
+
+        # CPU recommendations
+
+        if cpu >= 80:
+            recommendations.append({
+                "Resource": "CPU",
+                "Status": "Critical",
+                "Recommendation": (
+                    "Review CPU-intensive tasks and consider "
+                    "optimizing processing operations."
+                )
+            })
+
+        elif cpu >= 60:
+            recommendations.append({
+                "Resource": "CPU",
+                "Status": "Warning",
+                "Recommendation": (
+                    "Monitor CPU usage and review processing "
+                    "workloads for possible optimization."
+                )
+            })
+
+        else:
+            recommendations.append({
+                "Resource": "CPU",
+                "Status": "Healthy",
+                "Recommendation": (
+                    "CPU usage is within the configured healthy range."
+                )
+            })
+
+        # System memory recommendations
+
+        if memory >= 90:
+            recommendations.append({
+                "Resource": "System Memory",
+                "Status": "Critical",
+                "Recommendation": (
+                    "Review memory-intensive applications and "
+                    "reduce unnecessary system memory usage."
+                )
+            })
+
+        elif memory >= 80:
+            recommendations.append({
+                "Resource": "System Memory",
+                "Status": "Warning",
+                "Recommendation": (
+                    "Monitor available memory and review "
+                    "applications using significant memory."
+                )
+            })
+
+        else:
+            recommendations.append({
+                "Resource": "System Memory",
+                "Status": "Healthy",
+                "Recommendation": (
+                    "System memory usage is within the configured "
+                    "healthy range."
+                )
+            })
+
+        # Runner process memory recommendations
+
+        if process_memory >= 500:
+            recommendations.append({
+                "Resource": "Runner Process Memory",
+                "Status": "Critical",
+                "Recommendation": (
+                    "Investigate runner memory consumption and "
+                    "review data processing operations."
+                )
+            })
+
+        elif process_memory >= 400:
+            recommendations.append({
+                "Resource": "Runner Process Memory",
+                "Status": "Warning",
+                "Recommendation": (
+                    "Monitor runner memory usage and review "
+                    "memory-intensive processing steps."
+                )
+            })
+
+        else:
+            recommendations.append({
+                "Resource": "Runner Process Memory",
+                "Status": "Healthy",
+                "Recommendation": (
+                    "Runner process memory is within the configured "
+                    "healthy range."
+                )
+            })
+
+        recommendation_df = pd.DataFrame(recommendations)
+
+        # Overall recommendation status
+
+        st.subheader("Current Resource Condition")
+
+        if "Critical" in recommendation_df["Status"].values:
+
+            st.error(
+                "Critical resource condition detected. "
+                "Review the recommendations below."
+            )
+
+        elif "Warning" in recommendation_df["Status"].values:
+
+            st.warning(
+                "Resource usage requires monitoring. "
+                "Review the recommendations below."
+            )
+
+        else:
+
+            st.success(
+                "All monitored resources are within their "
+                "configured healthy ranges."
+            )
+
+        # Current resource metrics
+
+        st.subheader("Latest Resource Measurements")
+
+        rec_col1, rec_col2, rec_col3 = st.columns(3)
+
+        rec_col1.metric(
+            "CPU Usage",
+            f"{cpu:.2f}%"
+        )
+
+        rec_col2.metric(
+            "System Memory",
+            f"{memory:.2f}%"
+        )
+
+        rec_col3.metric(
+            "Runner Memory",
+            f"{process_memory:.2f} MB"
+        )
+
+        # Recommendations table
+
+        st.subheader("Resource Improvement Recommendations")
+
+        st.dataframe(
+            recommendation_df,
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.caption(
+            "Recommendations are generated from the latest resource "
+            "measurements using configured thresholds. CPU and system "
+            "memory measurements are system-wide; runner memory "
+            "measures the main pipeline process."
+        )
+
+    else:
+
+        st.info("No valid resource measurements available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 
