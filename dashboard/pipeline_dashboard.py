@@ -3252,6 +3252,214 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.21 PIPELINE RESOURCE HEALTH RECOMMENDATION HISTORY
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Recommendation History")
+
+if resource_file.exists() and not resource_data.empty:
+
+    history_data = resource_data.copy()
+
+    history_data["timestamp"] = pd.to_datetime(
+        history_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        history_data[column] = pd.to_numeric(
+            history_data[column],
+            errors="coerce"
+        )
+
+    history_data = history_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not history_data.empty:
+
+        # Determine historical health status
+
+        def classify_resource(value, warning_limit, critical_limit):
+
+            if value >= critical_limit:
+                return "Critical"
+
+            elif value >= warning_limit:
+                return "Warning"
+
+            return "Healthy"
+
+        history_data["CPU Status"] = history_data[
+            "cpu_percent"
+        ].apply(
+            lambda value: classify_resource(value, 60, 80)
+        )
+
+        history_data["Memory Status"] = history_data[
+            "memory_percent"
+        ].apply(
+            lambda value: classify_resource(value, 80, 90)
+        )
+
+        history_data["Runner Memory Status"] = history_data[
+            "process_memory_mb"
+        ].apply(
+            lambda value: classify_resource(value, 400, 500)
+        )
+
+        # Overall status for each measurement
+
+        def overall_resource_status(row):
+
+            statuses = [
+                row["CPU Status"],
+                row["Memory Status"],
+                row["Runner Memory Status"]
+            ]
+
+            if "Critical" in statuses:
+                return "Critical"
+
+            elif "Warning" in statuses:
+                return "Warning"
+
+            return "Healthy"
+
+        history_data["Overall Status"] = history_data.apply(
+            overall_resource_status,
+            axis=1
+        )
+
+        st.subheader("Historical Resource Health Status")
+
+        st.line_chart(
+            history_data.set_index("timestamp")[
+                ["cpu_percent", "memory_percent"]
+            ]
+        )
+
+        st.subheader("Historical Runner Memory Usage")
+
+        st.line_chart(
+            history_data.set_index("timestamp")[
+                "process_memory_mb"
+            ]
+        )
+
+        # Status counts
+
+        st.subheader("Historical Health Status Distribution")
+
+        status_summary = pd.DataFrame({
+            "Status": [
+                "Healthy",
+                "Warning",
+                "Critical"
+            ],
+            "Measurements": [
+                (history_data["Overall Status"] == "Healthy").sum(),
+                (history_data["Overall Status"] == "Warning").sum(),
+                (history_data["Overall Status"] == "Critical").sum()
+            ]
+        })
+
+        st.dataframe(
+            status_summary,
+            hide_index=True,
+            width="stretch"
+        )
+
+        # Historical recommendation generation
+
+        def generate_history_recommendation(row):
+
+            recommendations = []
+
+            if row["CPU Status"] == "Critical":
+                recommendations.append(
+                    "Review CPU-intensive processing"
+                )
+
+            elif row["CPU Status"] == "Warning":
+                recommendations.append(
+                    "Monitor CPU usage"
+                )
+
+            if row["Memory Status"] == "Critical":
+                recommendations.append(
+                    "Review system memory usage"
+                )
+
+            elif row["Memory Status"] == "Warning":
+                recommendations.append(
+                    "Monitor system memory"
+                )
+
+            if row["Runner Memory Status"] == "Critical":
+                recommendations.append(
+                    "Investigate runner memory consumption"
+                )
+
+            elif row["Runner Memory Status"] == "Warning":
+                recommendations.append(
+                    "Monitor runner memory usage"
+                )
+
+            if not recommendations:
+                recommendations.append(
+                    "No immediate resource action required"
+                )
+
+            return "; ".join(recommendations)
+
+        history_data["Recommendations"] = history_data.apply(
+            generate_history_recommendation,
+            axis=1
+        )
+
+        st.subheader("Resource Recommendation History")
+
+        st.dataframe(
+            history_data[
+                [
+                    "timestamp",
+                    "CPU Status",
+                    "Memory Status",
+                    "Runner Memory Status",
+                    "Overall Status",
+                    "Recommendations"
+                ]
+            ],
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.caption(
+            "Historical recommendations are generated from recorded "
+            "resource measurements and configured thresholds. "
+            "They do not represent actions that were automatically executed."
+        )
+
+    else:
+
+        st.info("No valid resource recommendation history available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 
