@@ -4053,6 +4053,130 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.25 PIPELINE RESOURCE HEALTH REPORT ANALYTICS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Report Analytics")
+
+if resource_file.exists() and not resource_data.empty:
+
+    analytics_data = resource_data.copy()
+
+    analytics_data["timestamp"] = pd.to_datetime(
+        analytics_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        analytics_data[column] = pd.to_numeric(
+            analytics_data[column],
+            errors="coerce"
+        )
+
+    analytics_data = analytics_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not analytics_data.empty:
+
+        st.subheader("Resource Health Analytics Overview")
+
+        analytics_col1, analytics_col2, analytics_col3 = st.columns(3)
+
+        analytics_col1.metric(
+            "Average CPU Usage",
+            f"{analytics_data['cpu_percent'].mean():.2f}%"
+        )
+
+        analytics_col2.metric(
+            "Average System Memory Usage",
+            f"{analytics_data['memory_percent'].mean():.2f}%"
+        )
+
+        analytics_col3.metric(
+            "Average Runner Memory",
+            f"{analytics_data['process_memory_mb'].mean():.2f} MB"
+        )
+
+        st.subheader("Resource Usage Statistics")
+
+        analytics_summary = analytics_data[
+            [
+                "cpu_percent",
+                "memory_percent",
+                "process_memory_mb"
+            ]
+        ].agg(["mean", "min", "max", "median", "std"]).round(2)
+
+        st.dataframe(
+            analytics_summary,
+            width="stretch"
+        )
+
+        st.subheader("Resource Usage Distribution")
+
+        distribution_col1, distribution_col2 = st.columns(2)
+
+        with distribution_col1:
+
+            st.write("CPU Usage Distribution")
+
+            st.bar_chart(
+                analytics_data["cpu_percent"].value_counts(
+                    bins=10
+                ).sort_index()
+            )
+
+        with distribution_col2:
+
+            st.write("System Memory Distribution")
+
+            st.bar_chart(
+                analytics_data["memory_percent"].value_counts(
+                    bins=10
+                ).sort_index()
+            )
+
+        st.subheader("Resource Usage Correlation")
+
+        correlation_data = analytics_data[
+            [
+                "cpu_percent",
+                "memory_percent",
+                "process_memory_mb"
+            ]
+        ].corr().round(3)
+
+        st.dataframe(
+            correlation_data,
+            width="stretch"
+        )
+
+        st.caption(
+            "Analytics are calculated from recorded resource measurements. "
+            "CPU and system memory are system-wide measurements, while "
+            "runner memory represents the pipeline runner process."
+        )
+
+    else:
+
+        st.info("No valid resource analytics data available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 # --------------------------------------------------
