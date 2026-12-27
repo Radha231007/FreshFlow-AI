@@ -4343,6 +4343,161 @@ if resource_file.exists() and not resource_data.empty:
 
 else:
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.27 PIPELINE RESOURCE HEALTH ANALYTICS SUMMARY
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Summary")
+
+if resource_file.exists() and not resource_data.empty:
+
+    summary_data = resource_data.copy()
+
+    summary_data["timestamp"] = pd.to_datetime(
+        summary_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        summary_data[column] = pd.to_numeric(
+            summary_data[column],
+            errors="coerce"
+        )
+
+    summary_data = summary_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not summary_data.empty:
+
+        # Calculate summary metrics
+
+        total_measurements = len(summary_data)
+
+        avg_cpu = summary_data["cpu_percent"].mean()
+        avg_memory = summary_data["memory_percent"].mean()
+        avg_runner_memory = summary_data["process_memory_mb"].mean()
+
+        peak_cpu = summary_data["cpu_percent"].max()
+        peak_memory = summary_data["memory_percent"].max()
+        peak_runner_memory = summary_data["process_memory_mb"].max()
+
+        st.subheader("Overall Analytics Summary")
+
+        summary_col1, summary_col2, summary_col3, summary_col4 = st.columns(4)
+
+        summary_col1.metric(
+            "Total Measurements",
+            total_measurements
+        )
+
+        summary_col2.metric(
+            "Average CPU Usage",
+            f"{avg_cpu:.2f}%"
+        )
+
+        summary_col3.metric(
+            "Average System Memory",
+            f"{avg_memory:.2f}%"
+        )
+
+        summary_col4.metric(
+            "Average Runner Memory",
+            f"{avg_runner_memory:.2f} MB"
+        )
+
+        st.subheader("Resource Health Summary Table")
+
+        resource_summary_table = pd.DataFrame({
+            "Metric": [
+                "CPU Usage",
+                "System Memory Usage",
+                "Runner Memory"
+            ],
+            "Average": [
+                avg_cpu,
+                avg_memory,
+                avg_runner_memory
+            ],
+            "Peak": [
+                peak_cpu,
+                peak_memory,
+                peak_runner_memory
+            ],
+            "Measurements": [
+                total_measurements,
+                total_measurements,
+                total_measurements
+            ]
+        })
+
+        st.dataframe(
+            resource_summary_table.round(2),
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.subheader("Overall Resource Health Assessment")
+
+        if avg_cpu >= 80 or avg_memory >= 90 or avg_runner_memory >= 500:
+            st.error(
+                "Overall resource health requires attention. "
+                "One or more average resource measurements exceed critical thresholds."
+            )
+
+        elif avg_cpu >= 60 or avg_memory >= 80 or avg_runner_memory >= 400:
+            st.warning(
+                "Overall resource health is under observation. "
+                "One or more average resource measurements exceed warning thresholds."
+            )
+
+        else:
+            st.success(
+                "Overall resource health is within the configured healthy ranges."
+            )
+
+        st.subheader("Analytics Summary Report")
+
+        summary_report = (
+            f"FreshFlow AI - Resource Health Analytics Summary\n\n"
+            f"Total Measurements: {total_measurements}\n"
+            f"Average CPU Usage: {avg_cpu:.2f}%\n"
+            f"Average System Memory Usage: {avg_memory:.2f}%\n"
+            f"Average Runner Memory: {avg_runner_memory:.2f} MB\n"
+            f"Peak CPU Usage: {peak_cpu:.2f}%\n"
+            f"Peak System Memory Usage: {peak_memory:.2f}%\n"
+            f"Peak Runner Memory: {peak_runner_memory:.2f} MB\n"
+        )
+
+        st.download_button(
+            label="Download Resource Health Analytics Summary",
+            data=summary_report,
+            file_name="freshflow_resource_health_analytics_summary.txt",
+            mime="text/plain"
+        )
+
+        st.caption(
+            "This summary is calculated from recorded resource measurements. "
+            "CPU and system memory are system-wide metrics; runner memory "
+            "represents the pipeline runner process."
+        )
+
+    else:
+        st.info("No valid resource analytics summary data available.")
+
+else:
+    st.info("Resource monitoring data is not available.")
 
 
 # --------------------------------------------------
