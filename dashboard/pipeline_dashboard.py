@@ -4177,6 +4177,172 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.26 PIPELINE RESOURCE HEALTH ANALYTICS INSIGHTS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Insights")
+
+if resource_file.exists() and not resource_data.empty:
+
+    insights_data = resource_data.copy()
+
+    insights_data["timestamp"] = pd.to_datetime(
+        insights_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        insights_data[column] = pd.to_numeric(
+            insights_data[column],
+            errors="coerce"
+        )
+
+    insights_data = insights_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not insights_data.empty:
+
+        # Calculate average resource usage
+
+        avg_cpu = insights_data["cpu_percent"].mean()
+        avg_memory = insights_data["memory_percent"].mean()
+        avg_runner_memory = insights_data["process_memory_mb"].mean()
+
+        # Identify peak resource usage
+
+        peak_cpu = insights_data["cpu_percent"].max()
+        peak_memory = insights_data["memory_percent"].max()
+        peak_runner_memory = insights_data["process_memory_mb"].max()
+
+        # Identify lowest resource usage
+
+        lowest_cpu = insights_data["cpu_percent"].min()
+        lowest_memory = insights_data["memory_percent"].min()
+        lowest_runner_memory = insights_data["process_memory_mb"].min()
+
+        st.subheader("Key Resource Health Insights")
+
+        insight_col1, insight_col2, insight_col3 = st.columns(3)
+
+        insight_col1.metric(
+            "Peak CPU Usage",
+            f"{peak_cpu:.2f}%"
+        )
+
+        insight_col2.metric(
+            "Peak System Memory",
+            f"{peak_memory:.2f}%"
+        )
+
+        insight_col3.metric(
+            "Peak Runner Memory",
+            f"{peak_runner_memory:.2f} MB"
+        )
+
+        st.subheader("Resource Usage Interpretation")
+
+        if avg_cpu >= 80:
+            st.warning("Average CPU usage is high. Review CPU-intensive pipeline operations.")
+        elif avg_cpu >= 60:
+            st.info("Average CPU usage is elevated. Continue monitoring CPU consumption.")
+        else:
+            st.success("Average CPU usage is within the configured healthy range.")
+
+        if avg_memory >= 90:
+            st.warning("Average system memory usage is critical. Review overall system memory availability.")
+        elif avg_memory >= 80:
+            st.warning("Average system memory usage is elevated. Monitor memory availability.")
+        else:
+            st.success("Average system memory usage is within the configured healthy range.")
+
+        if avg_runner_memory >= 500:
+            st.warning("Average pipeline runner memory usage is high.")
+        elif avg_runner_memory >= 400:
+            st.info("Average pipeline runner memory usage is elevated.")
+        else:
+            st.success("Average pipeline runner memory usage is within the configured healthy range.")
+
+        st.subheader("Resource Usage Range Analysis")
+
+        range_data = pd.DataFrame({
+            "Resource": [
+                "CPU Usage",
+                "System Memory Usage",
+                "Runner Memory"
+            ],
+            "Average": [
+                avg_cpu,
+                avg_memory,
+                avg_runner_memory
+            ],
+            "Minimum": [
+                lowest_cpu,
+                lowest_memory,
+                lowest_runner_memory
+            ],
+            "Maximum": [
+                peak_cpu,
+                peak_memory,
+                peak_runner_memory
+            ]
+        })
+
+        st.dataframe(
+            range_data.round(2),
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.subheader("Automated Resource Health Recommendations")
+
+        recommendations = []
+
+        if peak_cpu >= 80:
+            recommendations.append(
+                "Investigate high CPU usage during pipeline execution."
+            )
+
+        if peak_memory >= 90:
+            recommendations.append(
+                "Review system memory availability and competing processes."
+            )
+
+        if peak_runner_memory >= 500:
+            recommendations.append(
+                "Investigate pipeline runner memory consumption."
+            )
+
+        if not recommendations:
+            recommendations.append(
+                "No critical resource peaks detected in the recorded measurements. Continue routine monitoring."
+            )
+
+        for recommendation in recommendations:
+            st.write(f"- {recommendation}")
+
+        st.caption(
+            "Insights are based on recorded measurements and configured "
+            "thresholds. System CPU and memory are not pipeline-process-only metrics."
+        )
+
+    else:
+        st.info("No valid resource health insights available.")
+
+else:
+    st.info("Resource monitoring data is not available.")
 
 
 # --------------------------------------------------
