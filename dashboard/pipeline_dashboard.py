@@ -1621,7 +1621,93 @@ else:
         "No pipeline execution records available "
         "for status distribution analysis."
     )
+# --------------------------------------------------
+# 11.8 PIPELINE SUCCESS AND FAILURE TREND ANALYSIS
+# --------------------------------------------------
 
+st.divider()
+
+st.header("Pipeline Success and Failure Trend Analysis")
+
+trend_data = df.dropna(
+    subset=["start_time"]
+).copy()
+
+if not trend_data.empty:
+
+    # Extract execution date
+    trend_data["execution_date"] = (
+        trend_data["start_time"].dt.date
+    )
+
+    # Calculate daily success and failure counts
+    daily_status_trend = (
+        trend_data.groupby(
+            ["execution_date", "status"]
+        )
+        .size()
+        .unstack(fill_value=0)
+    )
+
+    # Ensure both status columns exist
+    for status in ["SUCCESS", "FAILED"]:
+        if status not in daily_status_trend.columns:
+            daily_status_trend[status] = 0
+
+    daily_status_trend = daily_status_trend[
+        ["SUCCESS", "FAILED"]
+    ]
+
+    # Display daily success trend
+    st.subheader("Daily Successful Execution Trend")
+
+    st.line_chart(
+        daily_status_trend[["SUCCESS"]]
+    )
+
+    # Display daily failure trend
+    st.subheader("Daily Failed Execution Trend")
+
+    st.line_chart(
+        daily_status_trend[["FAILED"]]
+    )
+
+    # Display comparison chart
+    st.subheader("Success vs Failure Comparison")
+
+    st.bar_chart(daily_status_trend)
+
+    # Calculate reliability
+    total_trend_runs = (
+        daily_status_trend["SUCCESS"].sum()
+        + daily_status_trend["FAILED"].sum()
+    )
+
+    reliability_percentage = (
+        daily_status_trend["SUCCESS"].sum()
+        / total_trend_runs * 100
+        if total_trend_runs > 0 else 0
+    )
+
+    st.metric(
+        "Overall Execution Reliability",
+        f"{reliability_percentage:.2f}%"
+    )
+
+    # Display summary table
+    st.subheader("Daily Success and Failure Summary")
+
+    st.dataframe(
+        daily_status_trend.reset_index(),
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+
+    st.info(
+        "No execution records available for trend analysis."
+    )
 
 # --------------------------------------------------
 # 12. REFRESH BUTTON
