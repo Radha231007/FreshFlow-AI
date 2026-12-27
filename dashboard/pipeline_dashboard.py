@@ -2207,6 +2207,99 @@ else:
         "Resource utilization data is not available."
     )
 
+# --------------------------------------------------
+# 11.14 PIPELINE RESOURCE USAGE TREND ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Usage Trend Analysis")
+
+if resource_file.exists() and not resource_data.empty:
+
+    # Convert timestamps into datetime values
+    trend_data = resource_data.copy()
+
+    trend_data["timestamp"] = pd.to_datetime(
+        trend_data["timestamp"],
+        errors="coerce"
+    )
+
+    trend_data = trend_data.dropna(
+        subset=["timestamp"]
+    ).sort_values("timestamp")
+
+    if not trend_data.empty:
+
+        st.subheader("CPU Usage Over Time")
+
+        st.line_chart(
+            trend_data.set_index("timestamp")["cpu_percent"]
+        )
+
+        st.subheader("System Memory Usage Over Time")
+
+        st.line_chart(
+            trend_data.set_index("timestamp")["memory_percent"]
+        )
+
+        st.subheader("Runner Process Memory Over Time")
+
+        st.line_chart(
+            trend_data.set_index("timestamp")["process_memory_mb"]
+        )
+
+        st.subheader("Resource Usage Trend Comparison")
+
+        comparison_data = trend_data[
+            [
+                "timestamp",
+                "cpu_percent",
+                "memory_percent"
+            ]
+        ].set_index("timestamp")
+
+        st.line_chart(comparison_data)
+
+        st.subheader("Resource Trend Summary")
+
+        trend_summary = pd.DataFrame({
+            "Resource": [
+                "CPU Utilization",
+                "System Memory",
+                "Runner Process Memory"
+            ],
+            "First Measurement": [
+                trend_data["cpu_percent"].iloc[0],
+                trend_data["memory_percent"].iloc[0],
+                trend_data["process_memory_mb"].iloc[0]
+            ],
+            "Latest Measurement": [
+                trend_data["cpu_percent"].iloc[-1],
+                trend_data["memory_percent"].iloc[-1],
+                trend_data["process_memory_mb"].iloc[-1]
+            ],
+            "Change": [
+                trend_data["cpu_percent"].iloc[-1] - trend_data["cpu_percent"].iloc[0],
+                trend_data["memory_percent"].iloc[-1] - trend_data["memory_percent"].iloc[0],
+                trend_data["process_memory_mb"].iloc[-1] - trend_data["process_memory_mb"].iloc[0]
+            ]
+        })
+
+        st.dataframe(
+            trend_summary.round(2),
+            width="stretch"
+        )
+
+    else:
+
+        st.info("No valid timestamps are available for trend analysis.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
+
+
 
 # --------------------------------------------------
 # 12. REFRESH BUTTON
