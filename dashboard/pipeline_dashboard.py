@@ -3460,6 +3460,220 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.22 PIPELINE RESOURCE HEALTH EXECUTIVE SUMMARY
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Executive Summary")
+
+if resource_file.exists() and not resource_data.empty:
+
+    executive_data = resource_data.copy()
+
+    executive_data["timestamp"] = pd.to_datetime(
+        executive_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        executive_data[column] = pd.to_numeric(
+            executive_data[column],
+            errors="coerce"
+        )
+
+    executive_data = executive_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not executive_data.empty:
+
+        latest = executive_data.iloc[-1]
+
+        # Latest resource measurements
+
+        cpu = latest["cpu_percent"]
+        memory = latest["memory_percent"]
+        runner_memory = latest["process_memory_mb"]
+
+        # Calculate current resource health
+
+        def executive_health(value, warning_limit, critical_limit):
+
+            if value >= critical_limit:
+                return "Critical"
+
+            elif value >= warning_limit:
+                return "Warning"
+
+            return "Healthy"
+
+        cpu_status = executive_health(cpu, 60, 80)
+
+        memory_status = executive_health(
+            memory, 80, 90
+        )
+
+        runner_status = executive_health(
+            runner_memory, 400, 500
+        )
+
+        statuses = [
+            cpu_status,
+            memory_status,
+            runner_status
+        ]
+
+        if "Critical" in statuses:
+            overall_status = "Critical"
+
+        elif "Warning" in statuses:
+            overall_status = "Warning"
+
+        else:
+            overall_status = "Healthy"
+
+        # Executive overview
+
+        st.subheader("Executive Resource Overview")
+
+        if overall_status == "Critical":
+            st.error(
+                "Resource health requires immediate review."
+            )
+
+        elif overall_status == "Warning":
+            st.warning(
+                "Some resource measurements require monitoring."
+            )
+
+        else:
+            st.success(
+                "All monitored resources are within healthy ranges."
+            )
+
+        # Key performance indicators
+
+        exec_col1, exec_col2, exec_col3, exec_col4 = st.columns(4)
+
+        exec_col1.metric(
+            "Total Measurements",
+            len(executive_data)
+        )
+
+        exec_col2.metric(
+            "Current CPU Usage",
+            f"{cpu:.2f}%"
+        )
+
+        exec_col3.metric(
+            "Current System Memory",
+            f"{memory:.2f}%"
+        )
+
+        exec_col4.metric(
+            "Current Runner Memory",
+            f"{runner_memory:.2f} MB"
+        )
+
+        # Resource health summary
+
+        st.subheader("Executive Health Summary")
+
+        executive_summary = pd.DataFrame({
+            "Resource": [
+                "CPU",
+                "System Memory",
+                "Runner Process Memory"
+            ],
+            "Current Usage": [
+                f"{cpu:.2f}%",
+                f"{memory:.2f}%",
+                f"{runner_memory:.2f} MB"
+            ],
+            "Health Status": [
+                cpu_status,
+                memory_status,
+                runner_status
+            ]
+        })
+
+        st.dataframe(
+            executive_summary,
+            hide_index=True,
+            width="stretch"
+        )
+
+        # Historical average measurements
+
+        st.subheader("Historical Resource Overview")
+
+        historical_col1, historical_col2, historical_col3 = st.columns(3)
+
+        historical_col1.metric(
+            "Average CPU",
+            f"{executive_data['cpu_percent'].mean():.2f}%"
+        )
+
+        historical_col2.metric(
+            "Average System Memory",
+            f"{executive_data['memory_percent'].mean():.2f}%"
+        )
+
+        historical_col3.metric(
+            "Average Runner Memory",
+            f"{executive_data['process_memory_mb'].mean():.2f} MB"
+        )
+
+        # Executive recommendations
+
+        st.subheader("Executive Action Summary")
+
+        if overall_status == "Critical":
+
+            st.error(
+                "Priority: Review critical resource usage "
+                "and investigate the affected resource."
+            )
+
+        elif overall_status == "Warning":
+
+            st.warning(
+                "Priority: Monitor resource trends and "
+                "review potential optimization opportunities."
+            )
+
+        else:
+
+            st.success(
+                "Priority: Continue regular resource monitoring "
+                "and maintain current operating conditions."
+            )
+
+        st.caption(
+            "This executive summary uses the latest recorded "
+            "measurements. CPU and system memory are system-wide "
+            "metrics, while runner memory tracks the main pipeline "
+            "process. Historical averages describe recorded samples."
+        )
+
+    else:
+
+        st.info("No valid resource measurements available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 
