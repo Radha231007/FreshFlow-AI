@@ -1267,7 +1267,65 @@ else:
     st.info(
         "No valid pipeline execution records available."
     )
+# --------------------------------------------------
+# 8.17 PIPELINE EXECUTION DURATION SUMMARY
+# --------------------------------------------------
 
+st.divider()
+
+st.header("Pipeline Execution Duration Summary")
+
+duration_data = df.dropna(
+    subset=["duration_seconds"]
+).copy()
+
+if not duration_data.empty:
+
+    total_duration = (
+        duration_data["duration_seconds"].sum()
+    )
+
+    average_duration = (
+        duration_data["duration_seconds"].mean()
+    )
+
+    minimum_duration = (
+        duration_data["duration_seconds"].min()
+    )
+
+    maximum_duration = (
+        duration_data["duration_seconds"].max()
+    )
+
+    duration_col1, duration_col2 = st.columns(2)
+
+    duration_col1.metric(
+        "Total Execution Time",
+        f"{total_duration:.2f} seconds"
+    )
+
+    duration_col2.metric(
+        "Average Execution Time",
+        f"{average_duration:.2f} seconds"
+    )
+
+    duration_col3, duration_col4 = st.columns(2)
+
+    duration_col3.metric(
+        "Fastest Execution",
+        f"{minimum_duration:.2f} seconds"
+    )
+
+    duration_col4.metric(
+        "Longest Execution",
+        f"{maximum_duration:.2f} seconds"
+    )
+
+else:
+
+    st.info(
+        "No valid execution duration records available."
+    )
 
 
 
