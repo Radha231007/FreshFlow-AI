@@ -1164,6 +1164,109 @@ else:
         "At least two valid execution records are required "
         "for stability analysis."
     )
+    # --------------------------------------------------
+# 8.16 PIPELINE EXECUTION CAPACITY ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Capacity Analysis")
+
+capacity_data = df.dropna(
+    subset=["start_time"]
+).copy()
+
+if not capacity_data.empty:
+
+    # Calculate total execution capacity
+    total_capacity = len(capacity_data)
+
+    successful_capacity = (
+        capacity_data["status"] == "SUCCESS"
+    ).sum()
+
+    failed_capacity = (
+        capacity_data["status"] == "FAILED"
+    ).sum()
+
+    failed_percentage = (
+        failed_capacity / total_capacity * 100
+        if total_capacity > 0 else 0
+    )
+
+    # Display capacity metrics
+    capacity_col1, capacity_col2 = st.columns(2)
+
+    capacity_col1.metric(
+        "Total Pipeline Executions",
+        int(total_capacity)
+    )
+
+    capacity_col2.metric(
+        "Successful Executions",
+        int(successful_capacity)
+    )
+
+    capacity_col3, capacity_col4 = st.columns(2)
+
+    capacity_col3.metric(
+        "Failed Executions",
+        int(failed_capacity)
+    )
+
+    capacity_col4.metric(
+        "Failure Percentage",
+        f"{failed_percentage:.2f}%"
+    )
+
+    # Calculate daily execution volume
+    capacity_data["execution_date"] = (
+        capacity_data["start_time"].dt.date
+    )
+
+    daily_capacity = (
+        capacity_data.groupby("execution_date")
+        .size()
+        .reset_index(name="total_executions")
+        .sort_values("execution_date")
+    )
+
+    # Display daily workload chart
+    st.subheader("Daily Pipeline Workload")
+
+    workload_chart = daily_capacity.set_index(
+        "execution_date"
+    )
+
+    st.bar_chart(workload_chart)
+
+    # Display daily execution table
+    st.subheader("Daily Execution Capacity Summary")
+
+    st.dataframe(
+        daily_capacity.sort_values(
+            "execution_date",
+            ascending=False
+        ),
+        width="stretch",
+        hide_index=True
+    )
+
+    # Calculate average daily executions
+    average_daily_executions = (
+        daily_capacity["total_executions"].mean()
+    )
+
+    st.metric(
+        "Average Daily Executions",
+        f"{average_daily_executions:.2f}"
+    )
+
+else:
+
+    st.info(
+        "No valid pipeline execution records available."
+    )
 
 
 
