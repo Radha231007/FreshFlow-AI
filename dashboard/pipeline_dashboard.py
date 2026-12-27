@@ -167,12 +167,29 @@ if total_runs > 0:
 else:
     st.info("No pipeline execution records available.")
 
+
 # --------------------------------------------------
-# 8. EXECUTION HISTORY
+# 8. EXECUTION HISTORY WITH STATUS FILTER
 # --------------------------------------------------
 
 st.header("Pipeline Execution History")
 
+# Status filter
+status_filter = st.selectbox(
+    "Filter Pipeline Runs by Status",
+    options=["ALL", "SUCCESS", "FAILED"],
+    index=0
+)
+
+# Apply selected filter
+if status_filter == "ALL":
+    filtered_df = df.copy()
+else:
+    filtered_df = df[
+        df["status"] == status_filter
+    ].copy()
+
+# Display filtered records
 display_columns = [
     "run_id",
     "start_time",
@@ -182,14 +199,21 @@ display_columns = [
     "failed_stage"
 ]
 
+filtered_df = filtered_df.sort_values(
+    "start_time",
+    ascending=False
+)
+
+st.write(
+    f"Showing {len(filtered_df)} pipeline runs."
+)
+
 st.dataframe(
-    df[display_columns].sort_values(
-        "start_time",
-        ascending=False
-    ),
+    filtered_df[display_columns],
     width="stretch",
     hide_index=True
 )
+
 
 # --------------------------------------------------
 # 9. EXECUTION DURATION TREND
