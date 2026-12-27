@@ -1816,6 +1816,130 @@ else:
         "No successful or failed execution records "
         "available for reliability analysis."
     )
+    # --------------------------------------------------
+# 11.10 PIPELINE EXECUTION EFFICIENCY ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Efficiency Analysis")
+
+efficiency_data = df.dropna(
+    subset=["duration_seconds"]
+).copy()
+
+efficiency_data = efficiency_data[
+    efficiency_data["duration_seconds"] >= 0
+]
+
+if not efficiency_data.empty:
+
+    # Calculate execution statistics
+    average_efficiency = (
+        efficiency_data["duration_seconds"].mean()
+    )
+
+    median_efficiency = (
+        efficiency_data["duration_seconds"].median()
+    )
+
+    fastest_efficiency = (
+        efficiency_data["duration_seconds"].min()
+    )
+
+    slowest_efficiency = (
+        efficiency_data["duration_seconds"].max()
+    )
+
+    # Classify execution efficiency
+    if average_efficiency <= 10:
+        efficiency_status = "Highly Efficient"
+
+    elif average_efficiency <= 30:
+        efficiency_status = "Efficient"
+
+    elif average_efficiency <= 60:
+        efficiency_status = "Moderate"
+
+    else:
+        efficiency_status = "Needs Optimization"
+
+    # Display efficiency metrics
+    efficiency_col1, efficiency_col2 = st.columns(2)
+
+    efficiency_col1.metric(
+        "Average Execution Duration",
+        f"{average_efficiency:.2f} sec"
+    )
+
+    efficiency_col2.metric(
+        "Median Execution Duration",
+        f"{median_efficiency:.2f} sec"
+    )
+
+    efficiency_col3, efficiency_col4 = st.columns(2)
+
+    efficiency_col3.metric(
+        "Fastest Execution",
+        f"{fastest_efficiency:.2f} sec"
+    )
+
+    efficiency_col4.metric(
+        "Slowest Execution",
+        f"{slowest_efficiency:.2f} sec"
+    )
+
+    st.metric(
+        "Execution Efficiency Status",
+        efficiency_status
+    )
+
+    # Display execution comparison chart
+    st.subheader("Execution Efficiency Comparison")
+
+    efficiency_chart = efficiency_data[
+        ["duration_seconds"]
+    ].reset_index(drop=True)
+
+    efficiency_chart.index = [
+        f"Run {i}"
+        for i in range(1, len(efficiency_chart) + 1)
+    ]
+
+    st.line_chart(efficiency_chart)
+
+    # Create efficiency summary
+    efficiency_summary = pd.DataFrame({
+        "Metric": [
+            "Average Duration",
+            "Median Duration",
+            "Fastest Duration",
+            "Slowest Duration",
+            "Efficiency Status"
+        ],
+        "Value": [
+            f"{average_efficiency:.2f} sec",
+            f"{median_efficiency:.2f} sec",
+            f"{fastest_efficiency:.2f} sec",
+            f"{slowest_efficiency:.2f} sec",
+            efficiency_status
+        ]
+    })
+
+    st.subheader("Execution Efficiency Summary")
+
+    st.dataframe(
+        efficiency_summary,
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+
+    st.info(
+        "No valid execution duration records available "
+        "for efficiency analysis."
+    )
 # --------------------------------------------------
 # 12. REFRESH BUTTON
 # --------------------------------------------------
