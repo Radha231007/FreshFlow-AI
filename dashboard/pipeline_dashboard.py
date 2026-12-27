@@ -971,6 +971,99 @@ else:
         "Not enough valid execution records for comparison."
     )
 
+     # --------------------------------------------------
+# 8.14 PIPELINE EXECUTION PERFORMANCE RANKING
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Performance Ranking")
+
+ranking_data = df.dropna(
+    subset=["duration_seconds"]
+).copy()
+
+ranking_data = ranking_data[
+    ranking_data["duration_seconds"] >= 0
+]
+
+if not ranking_data.empty:
+
+    # Top 5 fastest executions
+    fastest_executions = ranking_data.nsmallest(
+        5,
+        "duration_seconds"
+    ).copy()
+
+    fastest_executions.insert(
+        0,
+        "Rank",
+        range(1, len(fastest_executions) + 1)
+    )
+
+    # Top 5 slowest executions
+    slowest_executions = ranking_data.nlargest(
+        5,
+        "duration_seconds"
+    ).copy()
+
+    slowest_executions.insert(
+        0,
+        "Rank",
+        range(1, len(slowest_executions) + 1)
+    )
+
+    # Display fastest executions
+    st.subheader("Top 5 Fastest Executions")
+
+    st.dataframe(
+        fastest_executions[
+            ["Rank", "run_id", "status", "duration_seconds"]
+        ],
+        width="stretch",
+        hide_index=True
+    )
+
+    # Display slowest executions
+    st.subheader("Top 5 Slowest Executions")
+
+    st.dataframe(
+        slowest_executions[
+            ["Rank", "run_id", "status", "duration_seconds"]
+        ],
+        width="stretch",
+        hide_index=True
+    )
+
+    # Compare execution rankings
+    st.subheader("Execution Performance Ranking Chart")
+
+    ranking_chart_data = pd.DataFrame({
+        "Fastest 5": fastest_executions[
+            "duration_seconds"
+        ].reset_index(drop=True),
+
+        "Slowest 5": slowest_executions[
+            "duration_seconds"
+        ].reset_index(drop=True)
+    })
+
+    ranking_chart_data.index = [
+        f"Rank {i}" for i in range(1, len(ranking_chart_data) + 1)
+    ]
+
+    st.bar_chart(ranking_chart_data)
+
+    st.success(
+        f"Performance ranking completed for "
+        f"{len(ranking_data)} pipeline executions."
+    )
+
+else:
+
+    st.info(
+        "No valid execution records available for ranking."
+    )
 
 
 
