@@ -3862,7 +3862,197 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+# --------------------------------------------------
+# 11.24 PIPELINE RESOURCE HEALTH REPORT HISTORY
+# --------------------------------------------------
 
+st.divider()
+
+st.header("Pipeline Resource Health Report History")
+
+if resource_file.exists() and not resource_data.empty:
+
+    report_history = resource_data.copy()
+
+    report_history["timestamp"] = pd.to_datetime(
+        report_history["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        report_history[column] = pd.to_numeric(
+            report_history[column],
+            errors="coerce"
+        )
+
+    report_history = report_history.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not report_history.empty:
+
+        # Classify historical resource health
+
+        def classify_report_health(value, warning, critical):
+
+            if value >= critical:
+                return "Critical"
+
+            elif value >= warning:
+                return "Warning"
+
+            return "Healthy"
+
+        report_history["CPU Status"] = report_history[
+            "cpu_percent"
+        ].apply(
+            lambda value: classify_report_health(value, 60, 80)
+        )
+
+        report_history["Memory Status"] = report_history[
+            "memory_percent"
+        ].apply(
+            lambda value: classify_report_health(value, 80, 90)
+        )
+
+        report_history["Runner Memory Status"] = report_history[
+            "process_memory_mb"
+        ].apply(
+            lambda value: classify_report_health(value, 400, 500)
+        )
+
+        # Overall health status
+
+        def get_report_overall_status(row):
+
+            statuses = [
+                row["CPU Status"],
+                row["Memory Status"],
+                row["Runner Memory Status"]
+            ]
+
+            if "Critical" in statuses:
+                return "Critical"
+
+            elif "Warning" in statuses:
+                return "Warning"
+
+            return "Healthy"
+
+        report_history["Overall Status"] = report_history.apply(
+            get_report_overall_status,
+            axis=1
+        )
+
+        # Historical report metrics
+
+        st.subheader("Report History Overview")
+
+        history_col1, history_col2, history_col3 = st.columns(3)
+
+        history_col1.metric(
+            "Total Recorded Measurements",
+            len(report_history)
+        )
+
+        history_col2.metric(
+            "Critical Measurements",
+            int(
+                (report_history["Overall Status"] == "Critical").sum()
+            )
+        )
+
+        history_col3.metric(
+            "Healthy Measurements",
+            int(
+                (report_history["Overall Status"] == "Healthy").sum()
+            )
+        )
+
+        # Historical health status trend
+
+        st.subheader("Historical Overall Resource Health")
+
+        status_trend = report_history[
+            "Overall Status"
+        ].value_counts()
+
+        st.bar_chart(status_trend)
+
+        # Historical resource measurements
+
+        st.subheader("Historical Resource Measurement Trends")
+
+        st.line_chart(
+            report_history.set_index("timestamp")[
+                ["cpu_percent", "memory_percent"]
+            ]
+        )
+
+        st.line_chart(
+            report_history.set_index("timestamp")[
+                "process_memory_mb"
+            ]
+        )
+
+        # Report history table
+
+        st.subheader("Resource Health Report History Table")
+
+        report_history_table = report_history[
+            [
+                "timestamp",
+                "cpu_percent",
+                "memory_percent",
+                "process_memory_mb",
+                "CPU Status",
+                "Memory Status",
+                "Runner Memory Status",
+                "Overall Status"
+            ]
+        ].copy()
+
+        st.dataframe(
+            report_history_table.round(2),
+            hide_index=True,
+            width="stretch"
+        )
+
+        # Download historical report
+
+        history_csv = report_history_table.to_csv(
+            index=False
+        )
+
+        st.download_button(
+            label="Download Resource Health Report History",
+            data=history_csv,
+            file_name="freshflow_resource_health_report_history.csv",
+            mime="text/csv"
+        )
+
+        st.caption(
+            "This history is calculated from recorded resource "
+            "measurements. It is not a history of previously generated "
+            "report files."
+        )
+
+    else:
+
+        st.info("No valid resource report history available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 # --------------------------------------------------
