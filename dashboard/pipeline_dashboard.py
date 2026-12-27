@@ -625,6 +625,71 @@ else:
         "no pipeline executions are available."
     )
 
+# --------------------------------------------------
+# 8.10 PIPELINE ALERT AND WARNING SYSTEM
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Alerts and Warnings")
+
+if not df.empty:
+
+    # Alert 1: Failed executions
+    if failed_runs > 0:
+
+        st.error(
+            f"ALERT: {failed_runs} failed pipeline "
+            "execution(s) detected."
+        )
+
+    else:
+
+        st.success(
+            "No failed pipeline executions detected."
+        )
+
+    # Alert 2: Repeated failures
+    if failed_runs >= 3:
+
+        st.warning(
+            "WARNING: Three or more failed executions "
+            "have been recorded."
+        )
+
+    # Alert 3: Long-running executions
+    valid_durations = df["duration_seconds"].dropna()
+
+    if not valid_durations.empty:
+
+        average_time = valid_durations.mean()
+
+        long_running = df[
+            df["duration_seconds"] > average_time * 2
+        ]
+
+        if not long_running.empty:
+
+            st.warning(
+                f"{len(long_running)} execution(s) took "
+                "more than twice the average duration."
+            )
+
+        else:
+
+            st.success(
+                "No unusually long executions detected."
+            )
+
+    else:
+
+        st.info("Execution duration information unavailable.")
+
+else:
+
+    st.info("No pipeline records available for alert analysis.")
+
+
 
 
 
