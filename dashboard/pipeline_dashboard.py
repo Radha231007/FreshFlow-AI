@@ -297,6 +297,61 @@ else:
     st.warning("Performance report not found.")
 
 # --------------------------------------------------
+# 11.5 PIPELINE RUN DETAILS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Run Details")
+
+if not df.empty:
+
+    run_options = df["run_id"].dropna().astype(str).tolist()
+
+    selected_run = st.selectbox(
+        "Select a Pipeline Run",
+        options=run_options
+    )
+
+    selected_details = df[
+        df["run_id"].astype(str) == selected_run
+    ]
+
+    if not selected_details.empty:
+
+        run = selected_details.iloc[0]
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+            "Run Status",
+            run["status"]
+        )
+
+        col2.metric(
+            "Duration",
+            f"{run['duration_seconds']:.2f} sec"
+            if pd.notna(run["duration_seconds"])
+            else "N/A"
+        )
+
+        col3.metric(
+            "Failed Stage",
+            str(run["failed_stage"])
+            if pd.notna(run["failed_stage"])
+            and str(run["failed_stage"]).strip()
+            else "None"
+        )
+
+        st.write("**Run ID:**", run["run_id"])
+        st.write("**Start Time:**", run["start_time"])
+        st.write("**End Time:**", run["end_time"])
+
+else:
+    st.info("No pipeline run details available.")
+
+
+# --------------------------------------------------
 # 12. REFRESH BUTTON
 # --------------------------------------------------
 
