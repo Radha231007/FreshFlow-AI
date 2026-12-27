@@ -5743,6 +5743,121 @@ if resource_export_history_file.exists():
 else:
 
     st.info("Save an export history record to enable alert monitoring.")
+    # --------------------------------------------------
+# 11.37 PIPELINE RESOURCE HEALTH ANALYTICS EXPORT HISTORY MONITORING
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Export History Monitoring")
+
+if resource_export_history_file.exists():
+
+    monitoring_history = pd.read_csv(
+        resource_export_history_file
+    )
+
+    if not monitoring_history.empty:
+
+        monitoring_history["export_timestamp"] = pd.to_datetime(
+            monitoring_history["export_timestamp"],
+            errors="coerce"
+        )
+
+        monitoring_history = monitoring_history.dropna(
+            subset=["export_timestamp"]
+        ).sort_values("export_timestamp")
+
+        monitoring_col1, monitoring_col2, monitoring_col3 = st.columns(3)
+
+        monitoring_col1.metric(
+            "Total Export Events",
+            len(monitoring_history)
+        )
+
+        monitoring_col2.metric(
+            "First Recorded Export",
+            monitoring_history["export_timestamp"].min().strftime(
+                "%Y-%m-%d"
+            )
+        )
+
+        monitoring_col3.metric(
+            "Most Recent Export",
+            monitoring_history["export_timestamp"].max().strftime(
+                "%Y-%m-%d"
+            )
+        )
+
+        st.subheader("Export History Activity Monitoring")
+
+        monitoring_history["export_date"] = (
+            monitoring_history["export_timestamp"].dt.date
+        )
+
+        daily_exports = (
+            monitoring_history.groupby("export_date")
+            .size()
+            .reset_index(name="export_count")
+        )
+
+        st.bar_chart(
+            daily_exports.set_index("export_date"),
+            width="stretch"
+        )
+
+        st.subheader("Latest Export Monitoring Details")
+
+        latest_monitoring = monitoring_history.iloc[-1]
+
+        st.write(
+            "Latest export timestamp:",
+            latest_monitoring["export_timestamp"].strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
+        )
+
+        st.write(
+            "Measurement records in latest export:",
+            int(latest_monitoring["total_records"])
+        )
+
+        st.write(
+            "Average CPU usage:",
+            f"{latest_monitoring['average_cpu_percent']:.2f}%"
+        )
+
+        st.write(
+            "Average system memory usage:",
+            f"{latest_monitoring['average_system_memory_percent']:.2f}%"
+        )
+
+        st.write(
+            "Average runner memory:",
+            f"{latest_monitoring['average_runner_memory_mb']:.2f} MB"
+        )
+
+        st.subheader("Complete Export Monitoring History")
+
+        st.dataframe(
+            monitoring_history.drop(columns=["export_date"]),
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.caption(
+            "This section monitors saved export events and their recorded "
+            "resource summaries. It does not independently collect live "
+            "resource measurements."
+        )
+
+    else:
+
+        st.info("No export history events available for monitoring.")
+
+else:
+
+    st.info("Save an export history record to enable monitoring.")
 
 
 # --------------------------------------------------
