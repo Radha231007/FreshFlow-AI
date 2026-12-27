@@ -5518,6 +5518,91 @@ if resource_export_history_file.exists():
 else:
 
     st.info("Save at least one export history record to view trends.")
+    # --------------------------------------------------
+# 11.35 PIPELINE RESOURCE HEALTH ANALYTICS EXPORT HISTORY SUMMARY
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Export History Summary")
+
+if resource_export_history_file.exists():
+
+    summary_history = pd.read_csv(
+        resource_export_history_file
+    )
+
+    if not summary_history.empty:
+
+        st.subheader("Export History Summary Metrics")
+
+        summary_col1, summary_col2 = st.columns(2)
+
+        summary_col1.metric(
+            "Total Exports",
+            len(summary_history)
+        )
+
+        summary_col2.metric(
+            "Total Measurement Records",
+            int(summary_history["total_records"].sum())
+        )
+
+        summary_col3, summary_col4 = st.columns(2)
+
+        summary_col3.metric(
+            "Average CPU Usage Across Exports",
+            f"{summary_history['average_cpu_percent'].mean():.2f}%"
+        )
+
+        summary_col4.metric(
+            "Average System Memory Across Exports",
+            f"{summary_history['average_system_memory_percent'].mean():.2f}%"
+        )
+
+        summary_col5, summary_col6 = st.columns(2)
+
+        summary_col5.metric(
+            "Average Runner Memory Across Exports",
+            f"{summary_history['average_runner_memory_mb'].mean():.2f} MB"
+        )
+
+        summary_col6.metric(
+            "Highest Measurement Count",
+            int(summary_history["total_records"].max())
+        )
+
+        st.subheader("Export History Summary Statistics")
+
+        numeric_summary = summary_history[
+            [
+                "total_records",
+                "average_cpu_percent",
+                "average_system_memory_percent",
+                "average_runner_memory_mb"
+            ]
+        ].agg(
+            ["mean", "min", "max", "median"]
+        ).round(2)
+
+        st.dataframe(
+            numeric_summary,
+            width="stretch"
+        )
+
+        st.caption(
+            "Summary metrics describe saved export records. "
+            "CPU and system memory are system-wide measurements, "
+            "while runner memory refers to the pipeline runner process."
+        )
+
+    else:
+
+        st.info("No export history records available for summary.")
+
+else:
+
+    st.info("Save an export history record to generate the summary.")
 
 
 # --------------------------------------------------
