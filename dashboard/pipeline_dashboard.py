@@ -2880,6 +2880,171 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.19 PIPELINE RESOURCE HEALTH SCORE TREND ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Score Trend Analysis")
+
+if resource_file.exists() and not resource_data.empty:
+
+    score_trend_data = resource_data.copy()
+
+    score_trend_data["timestamp"] = pd.to_datetime(
+        score_trend_data["timestamp"],
+        errors="coerce"
+    )
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        score_trend_data[column] = pd.to_numeric(
+            score_trend_data[column],
+            errors="coerce"
+        )
+
+    score_trend_data = score_trend_data.dropna(
+        subset=[
+            "timestamp",
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    ).sort_values("timestamp")
+
+    if not score_trend_data.empty:
+
+        # Calculate individual resource health scores
+
+        score_trend_data["CPU Score"] = (
+            100 - score_trend_data["cpu_percent"]
+        ).clip(lower=0, upper=100)
+
+        score_trend_data["Memory Score"] = (
+            100 - score_trend_data["memory_percent"]
+        ).clip(lower=0, upper=100)
+
+        score_trend_data["Runner Memory Score"] = (
+            100 - (
+                score_trend_data["process_memory_mb"]
+                / 500 * 100
+            )
+        ).clip(lower=0, upper=100)
+
+        # Calculate overall resource health score
+
+        score_trend_data["Overall Health Score"] = (
+            score_trend_data["CPU Score"]
+            + score_trend_data["Memory Score"]
+            + score_trend_data["Runner Memory Score"]
+        ) / 3
+
+        # Overall score trend
+
+        st.subheader("Overall Resource Health Score Trend")
+
+        st.line_chart(
+            score_trend_data.set_index("timestamp")[
+                "Overall Health Score"
+            ]
+        )
+
+        # Individual score trends
+
+        st.subheader("Individual Resource Health Score Trends")
+
+        st.line_chart(
+            score_trend_data.set_index("timestamp")[
+                ["CPU Score", "Memory Score", "Runner Memory Score"]
+            ]
+        )
+
+        # Score statistics
+
+        st.subheader("Resource Health Score Statistics")
+
+        score_col1, score_col2, score_col3 = st.columns(3)
+
+        score_col1.metric(
+            "Average Health Score",
+            f"{score_trend_data['Overall Health Score'].mean():.2f}"
+        )
+
+        score_col2.metric(
+            "Highest Health Score",
+            f"{score_trend_data['Overall Health Score'].max():.2f}"
+        )
+
+        score_col3.metric(
+            "Lowest Health Score",
+            f"{score_trend_data['Overall Health Score'].min():.2f}"
+        )
+
+        # Latest versus earliest score
+
+        st.subheader("Health Score Change Analysis")
+
+        first_score = score_trend_data[
+            "Overall Health Score"
+        ].iloc[0]
+
+        latest_score = score_trend_data[
+            "Overall Health Score"
+        ].iloc[-1]
+
+        score_change = latest_score - first_score
+
+        change_col1, change_col2, change_col3 = st.columns(3)
+
+        change_col1.metric(
+            "First Recorded Score",
+            f"{first_score:.2f}"
+        )
+
+        change_col2.metric(
+            "Latest Recorded Score",
+            f"{latest_score:.2f}"
+        )
+
+        change_col3.metric(
+            "Score Change",
+            f"{score_change:+.2f}"
+        )
+
+        # Detailed score history
+
+        st.subheader("Resource Health Score History")
+
+        st.dataframe(
+            score_trend_data[
+                [
+                    "timestamp",
+                    "CPU Score",
+                    "Memory Score",
+                    "Runner Memory Score",
+                    "Overall Health Score"
+                ]
+            ].round(2),
+            hide_index=True,
+            width="stretch"
+        )
+
+        st.caption(
+            "Health scores are indicative resource-usage indicators. "
+            "They are not direct measures of pipeline accuracy or reliability."
+        )
+
+    else:
+
+        st.info("No valid resource score trend data available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 
