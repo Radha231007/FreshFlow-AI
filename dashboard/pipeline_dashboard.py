@@ -2121,6 +2121,94 @@ else:
     )
 
 # --------------------------------------------------
+# 11.13 PIPELINE RESOURCE EFFICIENCY ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Efficiency Analysis")
+
+if resource_file.exists() and not resource_data.empty:
+
+    # Calculate average resource utilization
+    avg_cpu = resource_data["cpu_percent"].mean()
+    avg_memory = resource_data["memory_percent"].mean()
+    avg_process_memory = resource_data["process_memory_mb"].mean()
+
+    st.subheader("Average Resource Consumption")
+
+    efficiency_col1, efficiency_col2, efficiency_col3 = st.columns(3)
+
+    efficiency_col1.metric(
+        "Average CPU Usage",
+        f"{avg_cpu:.2f}%"
+    )
+
+    efficiency_col2.metric(
+        "Average System Memory Usage",
+        f"{avg_memory:.2f}%"
+    )
+
+    efficiency_col3.metric(
+        "Average Runner Memory",
+        f"{avg_process_memory:.2f} MB"
+    )
+
+    # Classify observed system resource pressure
+    if avg_cpu < 50 and avg_memory < 80:
+        resource_status = "Low Resource Pressure"
+
+    elif avg_cpu < 80 and avg_memory < 90:
+        resource_status = "Moderate Resource Pressure"
+
+    else:
+        resource_status = "High Resource Pressure"
+
+    st.subheader("Resource Utilization Status")
+
+    st.info(
+        f"Observed System Resource Status: {resource_status}"
+    )
+
+    st.subheader("Resource Consumption Comparison")
+
+    efficiency_summary = pd.DataFrame({
+        "Resource": [
+            "CPU Usage",
+            "System Memory Usage",
+            "Runner Process Memory"
+        ],
+        "Average Usage": [
+            avg_cpu,
+            avg_memory,
+            avg_process_memory
+        ],
+        "Unit": [
+            "%",
+            "%",
+            "MB"
+        ]
+    })
+
+    st.dataframe(
+        efficiency_summary.round(2),
+        width="stretch"
+    )
+
+    st.caption(
+        "Resource pressure classification uses system-wide CPU "
+        "and memory measurements. It is an indicator of overall "
+        "system usage, not a direct measurement of pipeline efficiency."
+    )
+
+else:
+
+    st.info(
+        "Resource utilization data is not available."
+    )
+
+
+# --------------------------------------------------
 # 12. REFRESH BUTTON
 # --------------------------------------------------
 
