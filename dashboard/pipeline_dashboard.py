@@ -6013,6 +6013,122 @@ if resource_export_history_file.exists():
 else:
 
     st.info("Save an export history record to generate the executive summary.")
+    # --------------------------------------------------
+# 11.39 PIPELINE RESOURCE HEALTH ANALYTICS EXPORT HISTORY REPORT GENERATION
+# --------------------------------------------------
+
+st.divider()
+
+st.header(
+    "Pipeline Resource Health Analytics Export History Report Generation"
+)
+
+if resource_export_history_file.exists():
+
+    report_history = pd.read_csv(
+        resource_export_history_file
+    )
+
+    if not report_history.empty:
+
+        report_history["export_timestamp"] = pd.to_datetime(
+            report_history["export_timestamp"],
+            errors="coerce"
+        )
+
+        report_history = report_history.dropna(
+            subset=["export_timestamp"]
+        ).sort_values("export_timestamp")
+
+        for column in [
+            "total_records",
+            "average_cpu_percent",
+            "average_system_memory_percent",
+            "average_runner_memory_mb"
+        ]:
+            report_history[column] = pd.to_numeric(
+                report_history[column],
+                errors="coerce"
+            )
+
+        report_history = report_history.dropna(
+            subset=[
+                "total_records",
+                "average_cpu_percent",
+                "average_system_memory_percent",
+                "average_runner_memory_mb"
+            ]
+        )
+
+        if not report_history.empty:
+
+            st.subheader("Report Generation Overview")
+
+            st.metric(
+                "Available Export History Records",
+                len(report_history)
+            )
+
+            latest_report = report_history.iloc[-1]
+
+            report_text = (
+                "FRESHFLOW AI\n"
+                "RESOURCE HEALTH ANALYTICS EXPORT HISTORY REPORT\n"
+                "================================================\n\n"
+                f"Report Generated: {pd.Timestamp.now()}\n"
+                f"Total Export Events: {len(report_history)}\n"
+                f"Total Measurement Records: "
+                f"{int(report_history['total_records'].sum())}\n\n"
+                "LATEST EXPORT DETAILS\n"
+                "---------------------\n"
+                f"Export Timestamp: {latest_report['export_timestamp']}\n"
+                f"Measurement Records: {int(latest_report['total_records'])}\n"
+                f"Average CPU Usage: "
+                f"{latest_report['average_cpu_percent']:.2f}%\n"
+                f"Average System Memory: "
+                f"{latest_report['average_system_memory_percent']:.2f}%\n"
+                f"Average Runner Memory: "
+                f"{latest_report['average_runner_memory_mb']:.2f} MB\n\n"
+                "HISTORICAL RESOURCE SUMMARY\n"
+                "---------------------------\n"
+                f"Highest Average CPU: "
+                f"{report_history['average_cpu_percent'].max():.2f}%\n"
+                f"Highest Average System Memory: "
+                f"{report_history['average_system_memory_percent'].max():.2f}%\n"
+                f"Highest Average Runner Memory: "
+                f"{report_history['average_runner_memory_mb'].max():.2f} MB\n\n"
+                "REPORT NOTES\n"
+                "------------\n"
+                "CPU and system memory are system-wide measurements.\n"
+                "Runner memory represents the pipeline runner process.\n"
+                "This report uses saved export history records and does "
+                "not collect live measurements.\n"
+            )
+
+            st.subheader("Generated Report Preview")
+
+            st.text(report_text)
+
+            st.download_button(
+                label="Download Export History Analytics Report",
+                data=report_text,
+                file_name="freshflow_export_history_analytics_report.txt",
+                mime="text/plain"
+            )
+
+            st.success("Export history analytics report is ready.")
+
+        else:
+
+            st.info("No valid export history records available for reporting.")
+
+    else:
+
+        st.info("No export history records available for report generation.")
+
+else:
+
+    st.info("Save an export history record to generate a report.")
 
 
 # --------------------------------------------------
