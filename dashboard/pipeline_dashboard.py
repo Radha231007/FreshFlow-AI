@@ -890,6 +890,86 @@ else:
     st.info(
         "No valid execution duration records available."
     )
+    # --------------------------------------------------
+# 8.13 PIPELINE EXECUTION TIME COMPARISON
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Time Comparison")
+
+comparison_data = df.dropna(
+    subset=["duration_seconds"]
+).copy()
+
+comparison_data = comparison_data[
+    comparison_data["duration_seconds"] >= 0
+]
+
+comparison_data = comparison_data[
+    comparison_data["status"].isin(["SUCCESS", "FAILED"])
+]
+
+if not comparison_data.empty:
+
+    # Calculate duration statistics by status
+    time_comparison = (
+        comparison_data.groupby("status")["duration_seconds"]
+        .agg(["min", "mean", "max", "count"])
+        .round(2)
+    )
+
+    time_comparison.columns = [
+        "Minimum Duration (sec)",
+        "Average Duration (sec)",
+        "Maximum Duration (sec)",
+        "Number of Runs"
+    ]
+
+    # Display comparison chart
+    st.subheader("Average Execution Time by Status")
+
+    average_comparison = (
+        comparison_data.groupby("status")["duration_seconds"]
+        .mean()
+    )
+
+    st.bar_chart(average_comparison)
+
+    # Display minimum, average and maximum comparison
+    st.subheader("Execution Time Statistics")
+
+    statistics_comparison = (
+        comparison_data.groupby("status")["duration_seconds"]
+        .agg(["min", "mean", "max"])
+    )
+
+    statistics_comparison.columns = [
+        "Minimum",
+        "Average",
+        "Maximum"
+    ]
+
+    st.bar_chart(statistics_comparison)
+
+    # Display detailed comparison table
+    st.subheader("Successful vs Failed Execution Details")
+
+    st.dataframe(
+        time_comparison,
+        width="stretch"
+    )
+
+    # Display total records by status
+    st.write(
+        f"Total executions compared: {len(comparison_data)}"
+    )
+
+else:
+
+    st.info(
+        "Not enough valid execution records for comparison."
+    )
 
 
 
