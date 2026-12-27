@@ -5603,6 +5603,146 @@ if resource_export_history_file.exists():
 else:
 
     st.info("Save an export history record to generate the summary.")
+    # --------------------------------------------------
+# 11.36 PIPELINE RESOURCE HEALTH ANALYTICS EXPORT HISTORY ALERTS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Export History Alerts")
+
+if resource_export_history_file.exists():
+
+    alert_history = pd.read_csv(
+        resource_export_history_file
+    )
+
+    if not alert_history.empty:
+
+        st.subheader("Export History Alert Monitoring")
+
+        alert_history["average_cpu_percent"] = pd.to_numeric(
+            alert_history["average_cpu_percent"],
+            errors="coerce"
+        )
+
+        alert_history["average_system_memory_percent"] = pd.to_numeric(
+            alert_history["average_system_memory_percent"],
+            errors="coerce"
+        )
+
+        alert_history["average_runner_memory_mb"] = pd.to_numeric(
+            alert_history["average_runner_memory_mb"],
+            errors="coerce"
+        )
+
+        alert_history = alert_history.dropna(
+            subset=[
+                "average_cpu_percent",
+                "average_system_memory_percent",
+                "average_runner_memory_mb"
+            ]
+        )
+
+        if not alert_history.empty:
+
+            latest_export = alert_history.iloc[-1]
+
+            cpu_value = latest_export["average_cpu_percent"]
+            memory_value = latest_export["average_system_memory_percent"]
+            runner_memory_value = latest_export["average_runner_memory_mb"]
+
+            alerts = []
+
+            if cpu_value >= 80:
+                alerts.append(
+                    ("Critical", "Average CPU usage is at or above 80%.")
+                )
+            elif cpu_value >= 60:
+                alerts.append(
+                    ("Warning", "Average CPU usage is at or above 60%.")
+                )
+
+            if memory_value >= 90:
+                alerts.append(
+                    ("Critical", "Average system memory usage is at or above 90%.")
+                )
+            elif memory_value >= 80:
+                alerts.append(
+                    ("Warning", "Average system memory usage is at or above 80%.")
+                )
+
+            if runner_memory_value >= 500:
+                alerts.append(
+                    ("Critical", "Average runner memory is at or above 500 MB.")
+                )
+            elif runner_memory_value >= 400:
+                alerts.append(
+                    ("Warning", "Average runner memory is at or above 400 MB.")
+                )
+
+            st.metric(
+                "Latest Export Records Checked",
+                len(alert_history)
+            )
+
+            if alerts:
+
+                st.warning(
+                    f"{len(alerts)} resource health alert(s) detected "
+                    "in the latest saved export."
+                )
+
+                for severity, message in alerts:
+
+                    if severity == "Critical":
+                        st.error(f"{severity}: {message}")
+                    else:
+                        st.warning(f"{severity}: {message}")
+
+            else:
+
+                st.success(
+                    "No resource health alerts detected in the latest saved export."
+                )
+
+            st.subheader("Latest Export Resource Values")
+
+            alert_col1, alert_col2, alert_col3 = st.columns(3)
+
+            alert_col1.metric(
+                "Average CPU",
+                f"{cpu_value:.2f}%"
+            )
+
+            alert_col2.metric(
+                "Average System Memory",
+                f"{memory_value:.2f}%"
+            )
+
+            alert_col3.metric(
+                "Average Runner Memory",
+                f"{runner_memory_value:.2f} MB"
+            )
+
+            st.caption(
+                "These are dashboard threshold alerts based on the latest "
+                "saved export record. They do not send external notifications. "
+                "System memory is system-wide; runner memory represents "
+                "the pipeline runner process."
+            )
+
+        else:
+
+            st.info("No valid resource export measurements available for alerts.")
+
+    else:
+
+        st.info("No export history records available for alert monitoring.")
+
+else:
+
+    st.info("Save an export history record to enable alert monitoring.")
 
 
 # --------------------------------------------------
