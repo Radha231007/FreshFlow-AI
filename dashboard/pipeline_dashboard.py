@@ -5434,6 +5434,90 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available.")
+    # --------------------------------------------------
+# 11.34 PIPELINE RESOURCE HEALTH ANALYTICS EXPORT HISTORY TRENDS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Export History Trends")
+
+if resource_export_history_file.exists():
+
+    trend_history = pd.read_csv(
+        resource_export_history_file
+    )
+
+    if not trend_history.empty:
+
+        trend_history["export_timestamp"] = pd.to_datetime(
+            trend_history["export_timestamp"],
+            errors="coerce"
+        )
+
+        trend_history = trend_history.dropna(
+            subset=["export_timestamp"]
+        ).sort_values("export_timestamp")
+
+        st.subheader("Export History Trend Overview")
+
+        st.metric(
+            "Total Historical Exports",
+            len(trend_history)
+        )
+
+        st.metric(
+            "Latest Export Date",
+            trend_history["export_timestamp"].max().strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
+        )
+
+        st.subheader("Resource Analytics Export Trends")
+
+        st.line_chart(
+            trend_history.set_index("export_timestamp")[
+                [
+                    "average_cpu_percent",
+                    "average_system_memory_percent"
+                ]
+            ],
+            width="stretch"
+        )
+
+        st.subheader("Runner Memory Export Trend")
+
+        st.line_chart(
+            trend_history.set_index("export_timestamp")[
+                ["average_runner_memory_mb"]
+            ],
+            width="stretch"
+        )
+
+        st.subheader("Export Record Count Trend")
+
+        st.line_chart(
+            trend_history.set_index("export_timestamp")[
+                ["total_records"]
+            ],
+            width="stretch"
+        )
+
+        st.subheader("Historical Export Trend Table")
+
+        st.dataframe(
+            trend_history,
+            hide_index=True,
+            width="stretch"
+        )
+
+    else:
+
+        st.info("No export history records available for trend analysis.")
+
+else:
+
+    st.info("Save at least one export history record to view trends.")
 
 
 # --------------------------------------------------
