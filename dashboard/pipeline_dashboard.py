@@ -1940,6 +1940,78 @@ else:
         "No valid execution duration records available "
         "for efficiency analysis."
     )
+    # --------------------------------------------------
+# 11.11 PIPELINE EXECUTION RESOURCE UTILIZATION ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Resource Utilization Analysis")
+
+# Check whether resource monitoring data exists
+resource_columns = [
+    "cpu_percent",
+    "memory_percent"
+]
+
+available_resource_columns = [
+    col for col in resource_columns
+    if col in df.columns
+]
+
+if available_resource_columns:
+
+    resource_data = df[
+        available_resource_columns
+    ].dropna()
+
+    if not resource_data.empty:
+
+        st.subheader("Resource Utilization Metrics")
+
+        if "cpu_percent" in resource_data.columns:
+
+            average_cpu = resource_data[
+                "cpu_percent"
+            ].mean()
+
+            st.metric(
+                "Average CPU Utilization",
+                f"{average_cpu:.2f}%"
+            )
+
+        if "memory_percent" in resource_data.columns:
+
+            average_memory = resource_data[
+                "memory_percent"
+            ].mean()
+
+            st.metric(
+                "Average Memory Utilization",
+                f"{average_memory:.2f}%"
+            )
+
+        st.subheader("Resource Utilization Summary")
+
+        st.dataframe(
+            resource_data.describe().round(2),
+            width="stretch"
+        )
+
+    else:
+
+        st.info(
+            "Resource monitoring columns exist, "
+            "but no valid measurements are available."
+        )
+
+else:
+
+    st.info(
+        "CPU and memory utilization measurements "
+        "are not currently collected by the pipeline. "
+        "Resource monitoring instrumentation is required."
+    )
 # --------------------------------------------------
 # 12. REFRESH BUTTON
 # --------------------------------------------------
