@@ -5311,6 +5311,129 @@ if resource_file.exists() and not resource_data.empty:
 else:
 
     st.info("Resource monitoring data is not available for export.")
+    # --------------------------------------------------
+# 11.33 PIPELINE RESOURCE HEALTH ANALYTICS EXPORT HISTORY
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Resource Health Analytics Export History")
+
+resource_export_history_file = (
+    Path("data/pipeline_history/resource_export_history.csv")
+)
+
+if resource_file.exists() and not resource_data.empty:
+
+    history_data = resource_data.copy()
+
+    for column in [
+        "cpu_percent",
+        "memory_percent",
+        "process_memory_mb"
+    ]:
+        history_data[column] = pd.to_numeric(
+            history_data[column],
+            errors="coerce"
+        )
+
+    history_data = history_data.dropna(
+        subset=[
+            "cpu_percent",
+            "memory_percent",
+            "process_memory_mb"
+        ]
+    )
+
+    if not history_data.empty:
+
+        history_record = {
+            "export_timestamp": pd.Timestamp.now().strftime(
+                "%Y-%m-%d %H:%M:%S"
+            ),
+            "total_records": len(history_data),
+            "average_cpu_percent": round(
+                history_data["cpu_percent"].mean(), 2
+            ),
+            "average_system_memory_percent": round(
+                history_data["memory_percent"].mean(), 2
+            ),
+            "average_runner_memory_mb": round(
+                history_data["process_memory_mb"].mean(), 2
+            )
+        }
+
+        st.subheader("Record Export History")
+
+        st.write(
+            "Save a summary of the current resource analytics "
+            "export to the export history."
+        )
+
+        if st.button("Save Current Export to History"):
+
+            resource_export_history_file.parent.mkdir(
+                parents=True,
+                exist_ok=True
+            )
+
+            new_history = pd.DataFrame([history_record])
+
+            if resource_export_history_file.exists():
+
+                previous_history = pd.read_csv(
+                    resource_export_history_file
+                )
+
+                updated_history = pd.concat(
+                    [previous_history, new_history],
+                    ignore_index=True
+                )
+
+            else:
+
+                updated_history = new_history
+
+            updated_history.to_csv(
+                resource_export_history_file,
+                index=False
+            )
+
+            st.success("Export history record saved successfully.")
+
+        st.subheader("Export History Records")
+
+        if resource_export_history_file.exists():
+
+            export_history = pd.read_csv(
+                resource_export_history_file
+            )
+
+            st.metric(
+                "Total Saved Export Records",
+                len(export_history)
+            )
+
+            st.dataframe(
+                export_history,
+                hide_index=True,
+                width="stretch"
+            )
+
+        else:
+
+            st.info(
+                "No export history records saved yet. "
+                "Click the button above to create the first record."
+            )
+
+    else:
+
+        st.info("No valid resource measurements are available.")
+
+else:
+
+    st.info("Resource monitoring data is not available.")
 
 
 # --------------------------------------------------
