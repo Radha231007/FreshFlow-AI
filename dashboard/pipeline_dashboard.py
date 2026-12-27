@@ -1466,6 +1466,82 @@ if not df.empty:
 
 else:
     st.info("No pipeline run details available.")
+    # --------------------------------------------------
+# 11.6 PIPELINE EXECUTION PERFORMANCE ANALYSIS
+# --------------------------------------------------
+
+st.divider()
+
+st.header("Pipeline Execution Performance Analysis")
+
+performance_data = df.dropna(
+    subset=["duration_seconds"]
+).copy()
+
+if not performance_data.empty:
+
+    # Calculate execution performance
+    average_performance = (
+        performance_data["duration_seconds"].mean()
+    )
+
+    median_performance = (
+        performance_data["duration_seconds"].median()
+    )
+
+    fastest_performance = (
+        performance_data["duration_seconds"].min()
+    )
+
+    slowest_performance = (
+        performance_data["duration_seconds"].max()
+    )
+
+    # Display performance metrics
+    perf_col1, perf_col2 = st.columns(2)
+
+    perf_col1.metric(
+        "Average Duration",
+        f"{average_performance:.2f} sec"
+    )
+
+    perf_col2.metric(
+        "Median Duration",
+        f"{median_performance:.2f} sec"
+    )
+
+    perf_col3, perf_col4 = st.columns(2)
+
+    perf_col3.metric(
+        "Fastest Run",
+        f"{fastest_performance:.2f} sec"
+    )
+
+    perf_col4.metric(
+        "Slowest Run",
+        f"{slowest_performance:.2f} sec"
+    )
+
+    # Display execution duration comparison
+    st.subheader("Execution Duration Comparison")
+
+    performance_chart = performance_data[
+        ["duration_seconds"]
+    ].reset_index(drop=True)
+
+    performance_chart.index = [
+        f"Run {i}"
+        for i in range(1, len(performance_chart) + 1)
+    ]
+
+    st.bar_chart(performance_chart)
+
+else:
+
+    st.info(
+        "No valid execution duration data available "
+        "for performance analysis."
+    )
 
 
 # --------------------------------------------------
