@@ -1708,7 +1708,114 @@ else:
     st.info(
         "No execution records available for trend analysis."
     )
+# --------------------------------------------------
+# 11.9 PIPELINE EXECUTION RELIABILITY ANALYSIS
+# --------------------------------------------------
 
+st.divider()
+
+st.header("Pipeline Execution Reliability Analysis")
+
+reliability_data = df[
+    df["status"].isin(["SUCCESS", "FAILED"])
+].copy()
+
+if not reliability_data.empty:
+
+    # Calculate execution counts
+    total_reliability_runs = len(reliability_data)
+
+    successful_reliability_runs = (
+        reliability_data["status"] == "SUCCESS"
+    ).sum()
+
+    failed_reliability_runs = (
+        reliability_data["status"] == "FAILED"
+    ).sum()
+
+    # Calculate reliability percentages
+    reliability_rate = (
+        successful_reliability_runs
+        / total_reliability_runs * 100
+    )
+
+    failure_rate = (
+        failed_reliability_runs
+        / total_reliability_runs * 100
+    )
+
+    # Classify reliability
+    if reliability_rate >= 95:
+        reliability_status = "Excellent"
+
+    elif reliability_rate >= 85:
+        reliability_status = "Good"
+
+    elif reliability_rate >= 70:
+        reliability_status = "Moderate"
+
+    else:
+        reliability_status = "Needs Improvement"
+
+    # Display reliability metrics
+    reliability_col1, reliability_col2 = st.columns(2)
+
+    reliability_col1.metric(
+        "Overall Pipeline Reliability",
+        f"{reliability_rate:.2f}%"
+    )
+
+    reliability_col2.metric(
+        "Successful Execution Rate",
+        f"{reliability_rate:.2f}%"
+    )
+
+    reliability_col3, reliability_col4 = st.columns(2)
+
+    reliability_col3.metric(
+        "Failed Execution Rate",
+        f"{failure_rate:.2f}%"
+    )
+
+    reliability_col4.metric(
+        "Reliability Status",
+        reliability_status
+    )
+
+    # Create reliability summary
+    reliability_summary = pd.DataFrame({
+        "Metric": [
+            "Total Executions",
+            "Successful Executions",
+            "Failed Executions",
+            "Success Rate",
+            "Failure Rate",
+            "Reliability Status"
+        ],
+        "Value": [
+            total_reliability_runs,
+            successful_reliability_runs,
+            failed_reliability_runs,
+            f"{reliability_rate:.2f}%",
+            f"{failure_rate:.2f}%",
+            reliability_status
+        ]
+    })
+
+    st.subheader("Pipeline Reliability Summary")
+
+    st.dataframe(
+        reliability_summary,
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+
+    st.info(
+        "No successful or failed execution records "
+        "available for reliability analysis."
+    )
 # --------------------------------------------------
 # 12. REFRESH BUTTON
 # --------------------------------------------------
