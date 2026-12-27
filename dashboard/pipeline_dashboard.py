@@ -168,8 +168,9 @@ else:
     st.info("No pipeline execution records available.")
 
 
+
 # --------------------------------------------------
-# 8. EXECUTION HISTORY WITH STATUS FILTER
+# 8. EXECUTION HISTORY WITH STATUS AND DATE FILTERS
 # --------------------------------------------------
 
 st.header("Pipeline Execution History")
@@ -181,13 +182,47 @@ status_filter = st.selectbox(
     index=0
 )
 
-# Apply selected filter
-if status_filter == "ALL":
+# Date filter
+valid_dates = df["start_time"].dropna()
+
+if not valid_dates.empty:
+
+    min_date = valid_dates.min().date()
+    max_date = valid_dates.max().date()
+
+    date_range = st.date_input(
+        "Select Execution Date Range",
+        value=(min_date, max_date),
+        min_value=min_date,
+        max_value=max_date
+    )
+
     filtered_df = df.copy()
+
+    # Apply status filter
+    if status_filter != "ALL":
+        filtered_df = filtered_df[
+            filtered_df["status"] == status_filter
+        ]
+
+    # Apply date filter
+    if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
+
+        start_date, end_date = date_range
+
+        filtered_df = filtered_df[
+            filtered_df["start_time"].dt.date.between(
+                start_date,
+                end_date
+            )
+        ]
+
+    else:
+        filtered_df = filtered_df.iloc[0:0]
+
 else:
-    filtered_df = df[
-        df["status"] == status_filter
-    ].copy()
+    filtered_df = df.copy()
+    st.info("No valid execution dates available.")
 
 # Display filtered records
 display_columns = [
@@ -213,6 +248,7 @@ st.dataframe(
     width="stretch",
     hide_index=True
 )
+
 
 # --------------------------------------------------
 # 8.5 PIPELINE FAILURE ANALYSIS
