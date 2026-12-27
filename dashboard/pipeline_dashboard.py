@@ -5858,6 +5858,161 @@ if resource_export_history_file.exists():
 else:
 
     st.info("Save an export history record to enable monitoring.")
+    # --------------------------------------------------
+# 11.38 PIPELINE RESOURCE HEALTH ANALYTICS EXPORT HISTORY EXECUTIVE SUMMARY
+# --------------------------------------------------
+
+st.divider()
+
+st.header(
+    "Pipeline Resource Health Analytics Export History Executive Summary"
+)
+
+if resource_export_history_file.exists():
+
+    executive_history = pd.read_csv(
+        resource_export_history_file
+    )
+
+    if not executive_history.empty:
+
+        executive_history["export_timestamp"] = pd.to_datetime(
+            executive_history["export_timestamp"],
+            errors="coerce"
+        )
+
+        executive_history = executive_history.dropna(
+            subset=["export_timestamp"]
+        ).sort_values("export_timestamp")
+
+        executive_history["average_cpu_percent"] = pd.to_numeric(
+            executive_history["average_cpu_percent"],
+            errors="coerce"
+        )
+
+        executive_history["average_system_memory_percent"] = pd.to_numeric(
+            executive_history["average_system_memory_percent"],
+            errors="coerce"
+        )
+
+        executive_history["average_runner_memory_mb"] = pd.to_numeric(
+            executive_history["average_runner_memory_mb"],
+            errors="coerce"
+        )
+
+        executive_history = executive_history.dropna(
+            subset=[
+                "average_cpu_percent",
+                "average_system_memory_percent",
+                "average_runner_memory_mb"
+            ]
+        )
+
+        if not executive_history.empty:
+
+            latest_executive = executive_history.iloc[-1]
+
+            st.subheader("Executive Overview")
+
+            st.write(
+                "This summary provides a high-level overview of saved "
+                "pipeline resource analytics export records."
+            )
+
+            executive_col1, executive_col2, executive_col3 = st.columns(3)
+
+            executive_col1.metric(
+                "Total Export Events",
+                len(executive_history)
+            )
+
+            executive_col2.metric(
+                "Total Measurement Records",
+                int(executive_history["total_records"].sum())
+            )
+
+            executive_col3.metric(
+                "Latest Export Date",
+                latest_executive["export_timestamp"].strftime(
+                    "%Y-%m-%d"
+                )
+            )
+
+            st.subheader("Latest Resource Performance")
+
+            performance_col1, performance_col2, performance_col3 = (
+                st.columns(3)
+            )
+
+            performance_col1.metric(
+                "Average CPU Usage",
+                f"{latest_executive['average_cpu_percent']:.2f}%"
+            )
+
+            performance_col2.metric(
+                "Average System Memory",
+                f"{latest_executive['average_system_memory_percent']:.2f}%"
+            )
+
+            performance_col3.metric(
+                "Average Runner Memory",
+                f"{latest_executive['average_runner_memory_mb']:.2f} MB"
+            )
+
+            st.subheader("Historical Resource Overview")
+
+            st.write(
+                "Highest recorded average CPU usage:",
+                f"{executive_history['average_cpu_percent'].max():.2f}%"
+            )
+
+            st.write(
+                "Highest recorded average system memory usage:",
+                f"{executive_history['average_system_memory_percent'].max():.2f}%"
+            )
+
+            st.write(
+                "Highest recorded average runner memory:",
+                f"{executive_history['average_runner_memory_mb'].max():.2f} MB"
+            )
+
+            st.subheader("Executive Summary Table")
+
+            executive_summary_table = executive_history[
+                [
+                    "export_timestamp",
+                    "total_records",
+                    "average_cpu_percent",
+                    "average_system_memory_percent",
+                    "average_runner_memory_mb"
+                ]
+            ]
+
+            st.dataframe(
+                executive_summary_table,
+                hide_index=True,
+                width="stretch"
+            )
+
+            st.caption(
+                "This executive summary uses saved export history records. "
+                "CPU and system memory are system-wide measurements; "
+                "runner memory represents the pipeline runner process."
+            )
+
+        else:
+
+            st.info(
+                "No valid resource export history measurements available."
+            )
+
+    else:
+
+        st.info("No export history records available for the executive summary.")
+
+else:
+
+    st.info("Save an export history record to generate the executive summary.")
 
 
 # --------------------------------------------------
