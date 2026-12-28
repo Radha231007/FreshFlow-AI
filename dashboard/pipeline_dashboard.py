@@ -6486,6 +6486,110 @@ if comparison_file.exists():
 else:
 
     st.info("Report history file is not available.")
+    # --------------------------------------------------
+# 11.43 REPORT GENERATION ACTIVITY ANALYTICS
+# --------------------------------------------------
+
+st.divider()
+
+st.header(
+    "Report Generation Activity Analytics"
+)
+
+activity_file = Path(
+    "data/pipeline_history/resource_export_report_history.csv"
+)
+
+if activity_file.exists():
+
+    activity_data = pd.read_csv(activity_file)
+
+    if not activity_data.empty:
+
+        activity_data["report_timestamp"] = pd.to_datetime(
+            activity_data["report_timestamp"],
+            errors="coerce"
+        )
+
+        activity_data = activity_data.dropna(
+            subset=["report_timestamp"]
+        ).sort_values("report_timestamp")
+
+        if not activity_data.empty:
+
+            st.subheader("Report Activity Overview")
+
+            activity_col1, activity_col2, activity_col3 = st.columns(3)
+
+            activity_col1.metric(
+                "Total Reports Generated",
+                len(activity_data)
+            )
+
+            activity_col2.metric(
+                "First Report Date",
+                activity_data["report_timestamp"].iloc[0].strftime(
+                    "%d-%m-%Y"
+                )
+            )
+
+            activity_col3.metric(
+                "Latest Report Date",
+                activity_data["report_timestamp"].iloc[-1].strftime(
+                    "%d-%m-%Y"
+                )
+            )
+
+            st.subheader("Daily Report Generation Activity")
+
+            activity_data["report_date"] = (
+                activity_data["report_timestamp"].dt.date
+            )
+
+            daily_activity = (
+                activity_data
+                .groupby("report_date")
+                .size()
+                .reset_index(name="reports_generated")
+            )
+
+            st.bar_chart(
+                daily_activity.set_index("report_date")
+            )
+
+            st.subheader("Report Generation Timeline")
+
+            timeline_data = activity_data[
+                [
+                    "report_timestamp",
+                    "report_name",
+                    "total_export_events",
+                    "total_measurement_records",
+                    "report_file_name"
+                ]
+            ].copy()
+
+            st.dataframe(
+                timeline_data,
+                hide_index=True,
+                width="stretch"
+            )
+
+            st.success(
+                "Report generation activity analytics loaded successfully."
+            )
+
+        else:
+
+            st.info("No valid report timestamps available.")
+
+    else:
+
+        st.info("No report generation activity recorded yet.")
+
+else:
+
+    st.info("Report history file is not available.")
 
 # --------------------------------------------------
 # 12. REFRESH BUTTON
