@@ -6590,7 +6590,122 @@ if activity_file.exists():
 else:
 
     st.info("Report history file is not available.")
+# --------------------------------------------------
+# 11.44 REPORT GENERATION PERFORMANCE ANALYTICS
+# --------------------------------------------------
 
+st.divider()
+
+st.header(
+    "Report Generation Performance Analytics"
+)
+
+performance_file = Path(
+    "data/pipeline_history/resource_export_report_history.csv"
+)
+
+if performance_file.exists():
+
+    performance_data = pd.read_csv(performance_file)
+
+    if not performance_data.empty:
+
+        performance_data["report_timestamp"] = pd.to_datetime(
+            performance_data["report_timestamp"],
+            errors="coerce"
+        )
+
+        performance_data["total_export_events"] = pd.to_numeric(
+            performance_data["total_export_events"],
+            errors="coerce"
+        ).fillna(0)
+
+        performance_data["total_measurement_records"] = pd.to_numeric(
+            performance_data["total_measurement_records"],
+            errors="coerce"
+        ).fillna(0)
+
+        performance_data = performance_data.dropna(
+            subset=["report_timestamp"]
+        ).sort_values("report_timestamp")
+
+        if not performance_data.empty:
+
+            st.subheader("Report Performance Overview")
+
+            performance_col1, performance_col2, performance_col3 = (
+                st.columns(3)
+            )
+
+            performance_col1.metric(
+                "Total Reports",
+                len(performance_data)
+            )
+
+            performance_col2.metric(
+                "Average Export Events",
+                f"{performance_data['total_export_events'].mean():.2f}"
+            )
+
+            performance_col3.metric(
+                "Average Measurement Records",
+                f"{performance_data['total_measurement_records'].mean():.2f}"
+            )
+
+            st.subheader("Report Measurement Performance")
+
+            st.line_chart(
+                performance_data.set_index("report_timestamp")[
+                    "total_measurement_records"
+                ]
+            )
+
+            st.subheader("Export Event Performance")
+
+            st.bar_chart(
+                performance_data.set_index("report_timestamp")[
+                    "total_export_events"
+                ]
+            )
+
+            st.subheader("Report Performance Statistics")
+
+            performance_statistics = pd.DataFrame({
+                "Metric": [
+                    "Maximum Export Events",
+                    "Minimum Export Events",
+                    "Maximum Measurement Records",
+                    "Minimum Measurement Records"
+                ],
+                "Value": [
+                    int(performance_data["total_export_events"].max()),
+                    int(performance_data["total_export_events"].min()),
+                    int(performance_data["total_measurement_records"].max()),
+                    int(performance_data["total_measurement_records"].min())
+                ]
+            })
+
+            st.dataframe(
+                performance_statistics,
+                hide_index=True,
+                width="stretch"
+            )
+
+            st.success(
+                "Report generation performance analytics loaded successfully."
+            )
+
+        else:
+
+            st.info("No valid performance records available.")
+
+    else:
+
+        st.info("No report performance records available.")
+
+else:
+
+    st.info("Report history file is not available.")
 # --------------------------------------------------
 # 12. REFRESH BUTTON
 # --------------------------------------------------
