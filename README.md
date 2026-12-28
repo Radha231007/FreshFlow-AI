@@ -1,92 +1,119 @@
 # FreshFlow AI
-### An Intelligent Perishable Supply Chain Data Platform
+### An Intelligent Agricultural Market Data Engineering Platform
 
-FreshFlow AI is a data engineering project designed to organize and analyze agricultural market data to support better supply chain visibility and data-driven decision-making.
+FreshFlow AI is an end-to-end Data Engineering project designed to process, validate, store, and analyze agricultural market price data.
 
-The platform currently processes agricultural market price data, performs data cleaning and validation, stores structured records in PostgreSQL, and generates market insights using Python and SQL.
+The platform uses Python, Pandas, PostgreSQL, Prefect, and Streamlit to build an automated data pipeline and provide insights into agricultural markets, commodities, and prices.
 
-## Problem Statement
+## Project Overview
 
-Agricultural supply chains involve multiple markets, commodities, and price variations. When this information is scattered across different sources, it becomes difficult to analyze market conditions and make informed decisions.
+Agricultural market information is spread across different states, districts, and markets. An organized data platform can make this information easier to process and analyze.
 
-FreshFlow AI aims to build a centralized data platform that makes agricultural market information easier to process, validate, store, and analyze.
+FreshFlow AI addresses this problem by building a centralized data pipeline that transforms raw agricultural market data into structured, validated, and useful information.
 
 ## Technology Stack
 
-The project currently uses:
-
-- **Python** – Data processing and automation.
+- **Python** – Data processing and pipeline development.
 - **Pandas** – Data cleaning and transformation.
-- **PostgreSQL** – Relational database storage.
+- **PostgreSQL** – Relational database and data warehouse.
 - **SQL** – Data analysis and quality checks.
 - **SQLAlchemy** – Python-to-database connectivity.
+- **Prefect** – Workflow orchestration and pipeline automation.
+- **Streamlit** – Pipeline monitoring dashboard.
+- **psutil** – System resource monitoring.
 - **Git and GitHub** – Version control and project management.
-
-### Planned Technologies
-
-The following technologies are planned for future development:
-
-- Apache Airflow – Workflow orchestration.
-- Apache Spark – Large-scale data processing.
-- AWS S3 – Cloud data storage.
-- Power BI – Data visualization.
 
 ## Project Workflow
 
-The current data engineering workflow:
-
-1. **Data Ingestion** – Collect agricultural market price data from a CSV dataset.
+1. **Data Ingestion** – Read agricultural market price data from CSV files.
 2. **Data Inspection** – Examine dataset structure, columns, and data types.
-3. **Data Cleaning** – Standardize column names, convert data types, and clean text values.
-4. **Data Validation** – Check missing values, duplicate records, and price consistency.
-5. **Database Loading** – Load cleaned records into PostgreSQL.
-6. **SQL Analytics** – Analyze commodity prices, markets, and districts.
-7. **Python Reporting** – Generate market insights and export analytical reports as CSV files.
+3. **Data Cleaning** – Standardize column names and clean data.
+4. **Data Validation** – Check missing values, duplicates, and invalid prices.
+5. **Database Loading** – Load validated records into PostgreSQL.
+6. **Market Analytics** – Generate insights about states, districts, markets, and commodities.
+7. **Pipeline Automation** – Execute and monitor pipeline tasks using Prefect.
+8. **Quality Monitoring** – Generate data quality reports.
+9. **Resource Monitoring** – Track pipeline execution time and resource utilization.
+10. **Dashboard** – Monitor pipeline performance through Streamlit.
 
-## Current Dataset
+## Project Results
 
-- Total records: 8,950
-- Total columns: 10
-- States represented: 23
-- Districts represented: 294
-- Markets represented: 664
-- Commodities represented: 177
-- Dataset date: 12 December 2026
+| Metric | Result |
+|---|---:|
+| Total records | 8,950 |
+| Dataset columns | 10 |
+| States | 23 |
+| Districts | 294 |
+| Markets | 664 |
+| Commodities | 177 |
+| Missing values | 0 |
+| Duplicate records | 0 |
+| Invalid price records | 0 |
 
-**Note:** The current dataset is a single-day snapshot. Historical data will be needed for reliable time-series forecasting.
+The current dataset represents an agricultural market price snapshot. Historical data integration is planned for future time-series analysis and forecasting.
+
+## What I Built
+
+- Python-based data inspection and cleaning modules.
+- Data validation and quality monitoring.
+- PostgreSQL agricultural market database.
+- SQL-based market analysis.
+- Automated data pipeline using Prefect.
+- Pipeline execution history and performance monitoring.
+- Failure notification and recovery functionality.
+- Resource utilization monitoring.
+- Streamlit pipeline monitoring dashboard.
+- Project Showcase webpage.
+
+## Dashboard and Project Screenshots
+
+The project includes a Streamlit monitoring dashboard and a separate Project Showcase webpage.
+
+Project Showcase:
+
+`dashboard/project_showcase.html`
+
+Screenshots:
+
+`dashboard/screenshots/`
 
 ## Project Structure
 
+```text
 FreshFlow-AI/
+│
+├── dashboard/
+│   ├── pipeline_dashboard.py
+│   ├── project_showcase.html
+│   └── screenshots/
 │
 ├── data/
 │   ├── raw/
-│   │   └── market_prices.csv
-│   │
-│   └── processed/
-│       ├── cleaned_market_prices.csv
-│       ├── tamil_nadu_market_insights.csv
-│       ├── district_market_insights.csv
-│       └── overall_market_summary.csv
+│   ├── processed/
+│   ├── quality_reports/
+│   ├── historical_quality_reports/
+│   └── pipeline_history/
 │
+├── logs/
 ├── sql/
-│   ├── data_quality_checks.sql
-│   ├── market_analysis.sql
-│   └── market_insights.sql
 │
 ├── inspect_data.py
 ├── clean_data.py
 ├── validate_data.py
 ├── load_data.py
 ├── market_insights.py
-├── main.py
+├── data_quality_monitor.py
+├── run_pipeline.py
+├── prefect_pipeline.py
+├── pipeline_run_history.py
+├── failure_notifier.py
+├── analyze_pipeline_history.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
+```
 
 ## Installation and Setup
-
-
 
 ### 1. Clone the Repository
 
@@ -106,7 +133,7 @@ cd FreshFlow-AI
 python -m venv venv
 ```
 
-### 4. Activate the Virtual Environment
+### 4. Activate the Environment
 
 For Windows PowerShell:
 
@@ -117,49 +144,60 @@ For Windows PowerShell:
 ### 5. Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-### 6. Database Configuration
+### 6. Configure PostgreSQL
 
-Install PostgreSQL and create a database named `freshflow_ai`.
+Install PostgreSQL and configure the database connection using your local `.env` file.
 
-Create a `.env` file in the project root with your own local database settings.
+The project database is:
 
-Do not upload your `.env` file or database password to GitHub.
+`marketplace_warehouse`
 
-### 7. Run the Project
+Do not upload your `.env` file or database credentials to GitHub.
 
-```bash
-python inspect_data.py
+### 7. Run the Data Pipeline
+
+```powershell
+python run_pipeline.py
 ```
 
-Other scripts can be run individually after configuring the database where required.
+### 8. Start the Streamlit Dashboard
+
+```powershell
+python -m streamlit run dashboard/pipeline_dashboard.py
+```
 
 ## Project Status
 
-**Current Stage: Core Data Engineering Foundation Completed**
+**Current Stage: Core Data Engineering Platform Completed**
 
-Completed:
+### Completed
+
 - [x] Project environment setup
 - [x] Agricultural dataset inspection
 - [x] Data cleaning and preprocessing
 - [x] Data quality validation
-- [x] PostgreSQL database creation
-- [x] CSV data loading into PostgreSQL
+- [x] PostgreSQL database integration
 - [x] SQL market analysis
-- [x] Python-based market insights
-- [x] CSV report generation
-- [x] Git and GitHub integration
+- [x] Python market insights and reports
+- [x] Automated pipeline using Prefect
+- [x] Pipeline execution history
+- [x] Failure monitoring and recovery
+- [x] Resource utilization monitoring
+- [x] Streamlit monitoring dashboard
+- [x] Project Showcase webpage
+- [x] GitHub integration and documentation
 
-Planned:
+### Future Enhancements
+
 - [ ] Historical agricultural data integration
-- [ ] Automated data pipelines
 - [ ] Apache Airflow orchestration
 - [ ] Apache Spark processing
 - [ ] AWS cloud integration
 - [ ] Interactive Power BI dashboard
-- [ ] Demand forecasting
+- [ ] Agricultural demand forecasting
 
 ## Author
 
@@ -167,4 +205,8 @@ Planned:
 
 BCA Data Science Honours Student
 
-GitHub: https://github.com/Radha231007
+GitHub: https://github.com/Radha231007/FreshFlow-AI
+
+---
+
+*FreshFlow AI – Turning agricultural market data into structured and meaningful insights.*
