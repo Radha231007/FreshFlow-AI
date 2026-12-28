@@ -132,3 +132,10 @@ run_timestamp,quality_check,issue_count
 2026-12-27 21:02:11,Negative Modal Prices,0
 2026-12-27 21:02:11,Invalid Min-Max Price Ranges,0
 2026-12-27 21:02:11,Invalid Modal Price Ranges,0
+2026-12-28 20:46:48,Missing Values,0
+2026-12-28 20:46:48,Duplicate Records,0
+2026-12-28 20:46:48,Negative Minimum Prices,0
+2026-12-28 20:46:48,Negative Maximum Prices,0
+2026-12-28 20:46:48,Negative Modal Prices,0
+2026-12-28 20:46:48,Invalid Min-Max Price Ranges,0
+2026-12-28 20:46:48,Invalid Modal Price Ranges,0
