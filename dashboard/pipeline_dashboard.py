@@ -6351,7 +6351,141 @@ if summary_history_file.exists():
 else:
 
     st.info("Generate a report history record to view summary trends.")
+# --------------------------------------------------
+# 11.42 EXPORT HISTORY REPORT COMPARISON ANALYTICS
+# --------------------------------------------------
 
+st.divider()
+
+st.header(
+    "Export History Report Comparison Analytics"
+)
+
+comparison_file = Path(
+    "data/pipeline_history/resource_export_report_history.csv"
+)
+
+if comparison_file.exists():
+
+    comparison_data = pd.read_csv(
+        comparison_file
+    )
+
+    if not comparison_data.empty:
+
+        comparison_data["report_timestamp"] = pd.to_datetime(
+            comparison_data["report_timestamp"],
+            errors="coerce"
+        )
+
+        comparison_data["total_export_events"] = pd.to_numeric(
+            comparison_data["total_export_events"],
+            errors="coerce"
+        ).fillna(0)
+
+        comparison_data["total_measurement_records"] = pd.to_numeric(
+            comparison_data["total_measurement_records"],
+            errors="coerce"
+        ).fillna(0)
+
+        comparison_data = comparison_data.dropna(
+            subset=["report_timestamp"]
+        ).sort_values("report_timestamp")
+
+        st.subheader("Report Comparison Overview")
+
+        st.metric(
+            "Available Reports for Comparison",
+            len(comparison_data)
+        )
+
+        if len(comparison_data) >= 2:
+
+            previous_report = comparison_data.iloc[-2]
+            latest_report = comparison_data.iloc[-1]
+
+            export_difference = (
+                latest_report["total_export_events"]
+                - previous_report["total_export_events"]
+            )
+
+            measurement_difference = (
+                latest_report["total_measurement_records"]
+                - previous_report["total_measurement_records"]
+            )
+
+            comparison_col1, comparison_col2 = st.columns(2)
+
+            comparison_col1.metric(
+                "Export Events Difference",
+                int(export_difference),
+                delta=int(export_difference)
+            )
+
+            comparison_col2.metric(
+                "Measurement Records Difference",
+                int(measurement_difference),
+                delta=int(measurement_difference)
+            )
+
+            st.subheader("Previous vs Latest Report")
+
+            comparison_table = pd.DataFrame([
+                {
+                    "Metric": "Total Export Events",
+                    "Previous Report": int(
+                        previous_report["total_export_events"]
+                    ),
+                    "Latest Report": int(
+                        latest_report["total_export_events"]
+                    )
+                },
+                {
+                    "Metric": "Total Measurement Records",
+                    "Previous Report": int(
+                        previous_report["total_measurement_records"]
+                    ),
+                    "Latest Report": int(
+                        latest_report["total_measurement_records"]
+                    )
+                }
+            ])
+
+            st.dataframe(
+                comparison_table,
+                hide_index=True,
+                width="stretch"
+            )
+
+            st.subheader("Report Comparison Trends")
+
+            st.line_chart(
+                comparison_data.set_index("report_timestamp")[
+                    [
+                        "total_export_events",
+                        "total_measurement_records"
+                    ]
+                ]
+            )
+
+            st.success(
+                "Report comparison analytics generated successfully."
+            )
+
+        else:
+
+            st.info(
+                "At least two saved reports are required "
+                "to perform report comparison analytics."
+            )
+
+    else:
+
+        st.info("No report records available for comparison.")
+
+else:
+
+    st.info("Report history file is not available.")
 
 # --------------------------------------------------
 # 12. REFRESH BUTTON
