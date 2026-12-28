@@ -6240,6 +6240,117 @@ if resource_export_history_file.exists():
 else:
 
     st.info("Export history data is not available.")
+    # --------------------------------------------------
+# 11.41 EXPORT HISTORY REPORT SUMMARY
+# --------------------------------------------------
+
+st.divider()
+
+st.header(
+    "Export History Report Summary"
+)
+
+summary_history_file = Path(
+    "data/pipeline_history/resource_export_report_history.csv"
+)
+
+if summary_history_file.exists():
+
+    summary_history = pd.read_csv(
+        summary_history_file
+    )
+
+    if not summary_history.empty:
+
+        summary_history["report_timestamp"] = pd.to_datetime(
+            summary_history["report_timestamp"],
+            errors="coerce"
+        )
+
+        summary_history["total_export_events"] = pd.to_numeric(
+            summary_history["total_export_events"],
+            errors="coerce"
+        ).fillna(0)
+
+        summary_history["total_measurement_records"] = pd.to_numeric(
+            summary_history["total_measurement_records"],
+            errors="coerce"
+        ).fillna(0)
+
+        summary_history = summary_history.dropna(
+            subset=["report_timestamp"]
+        ).sort_values("report_timestamp")
+
+        st.subheader("Report Summary Metrics")
+
+        summary_col1, summary_col2, summary_col3 = st.columns(3)
+
+        summary_col1.metric(
+            "Total Generated Reports",
+            len(summary_history)
+        )
+
+        summary_col2.metric(
+            "Total Export Events",
+            int(summary_history["total_export_events"].sum())
+        )
+
+        summary_col3.metric(
+            "Total Measurement Records",
+            int(summary_history["total_measurement_records"].sum())
+        )
+
+        st.subheader("Report Generation Trends")
+
+        daily_report_summary = (
+            summary_history
+            .assign(
+                report_date=summary_history[
+                    "report_timestamp"
+                ].dt.date
+            )
+            .groupby("report_date")
+            .agg(
+                total_reports=("report_name", "count"),
+                measurement_records=(
+                    "total_measurement_records",
+                    "sum"
+                )
+            )
+            .reset_index()
+        )
+
+        st.write("Daily Report Generation Trend")
+
+        st.line_chart(
+            daily_report_summary.set_index("report_date")[
+                "total_reports"
+            ]
+        )
+
+        st.write("Daily Measurement Records Trend")
+
+        st.line_chart(
+            daily_report_summary.set_index("report_date")[
+                "measurement_records"
+            ]
+        )
+
+        st.subheader("Export History Report Summary Table")
+
+        st.dataframe(
+            summary_history,
+            hide_index=True,
+            width="stretch"
+        )
+
+    else:
+
+        st.info("No report summary records available.")
+
+else:
+
+    st.info("Generate a report history record to view summary trends.")
 
 
 # --------------------------------------------------
