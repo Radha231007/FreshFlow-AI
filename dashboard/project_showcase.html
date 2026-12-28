@@ -1,0 +1,351 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreshFlow AI | Project Showcase</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7f5;
+            color: #24352c;
+            line-height: 1.6;
+        }
+
+        header {
+            background: #123c2b;
+            color: white;
+            padding: 65px 8%;
+        }
+
+        header h1 {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        header p {
+            font-size: 19px;
+            max-width: 750px;
+            color: #d8e9df;
+        }
+
+        .tag {
+            display: inline-block;
+            margin-top: 22px;
+            padding: 8px 15px;
+            background: #d9f5e3;
+            color: #14532d;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        main {
+            max-width: 1150px;
+            margin: auto;
+            padding: 35px 22px;
+        }
+
+        section {
+            background: white;
+            padding: 30px;
+            margin-bottom: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 14px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            color: #17613e;
+            margin-bottom: 17px;
+            font-size: 25px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .stat {
+            background: #edf7f0;
+            padding: 22px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat h3 {
+            font-size: 30px;
+            color: #17613e;
+        }
+
+        .stat p {
+            font-size: 14px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+        }
+
+        .card {
+            background: #f4f8f5;
+            padding: 20px;
+            border-left: 4px solid #23834e;
+            border-radius: 8px;
+        }
+
+        .card h3 {
+            margin-bottom: 8px;
+            color: #17613e;
+        }
+
+        ul {
+            padding-left: 22px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        .flow {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .flow span {
+            background: #e6f3e9;
+            padding: 12px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .github {
+            display: inline-block;
+            background: #17613e;
+            color: white;
+            text-decoration: none;
+            padding: 13px 22px;
+            border-radius: 7px;
+            margin-top: 12px;
+        }
+
+        .github:hover {
+            background: #0e4329;
+        }
+
+        footer {
+            background: #123c2b;
+            color: white;
+            text-align: center;
+            padding: 25px;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 35px;
+            }
+
+            section {
+                padding: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>FreshFlow AI</h1>
+    <p>
+        Agricultural Market Price Data Engineering Platform
+    </p>
+    <p>
+        An end-to-end data engineering project for processing,
+        validating, storing and analysing agricultural market price data.
+    </p>
+    <span class="tag">Pipeline Execution: SUCCESS</span>
+</header>
+
+<main>
+
+    <section>
+        <h2>1. Project Overview</h2>
+        <p>
+            FreshFlow AI is a data engineering project that processes
+            agricultural market price information from different states
+            and markets in India.
+        </p>
+        <p>
+            The system cleans raw data, validates records, loads data
+            into a PostgreSQL database, generates market insights and
+            monitors pipeline execution through a Streamlit dashboard.
+        </p>
+    </section>
+
+    <section>
+        <h2>2. Project Results</h2>
+        <div class="stats">
+            <div class="stat">
+                <h3>8,950</h3>
+                <p>Dataset Records</p>
+            </div>
+            <div class="stat">
+                <h3>23</h3>
+                <p>States</p>
+            </div>
+            <div class="stat">
+                <h3>294</h3>
+                <p>Districts</p>
+            </div>
+            <div class="stat">
+                <h3>664</h3>
+                <p>Markets</p>
+            </div>
+            <div class="stat">
+                <h3>177</h3>
+                <p>Commodities</p>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>3. What I Built</h2>
+        <div class="cards">
+
+            <div class="card">
+                <h3>Data Inspection</h3>
+                <p>Inspected the raw dataset, columns, records and data types.</p>
+            </div>
+
+            <div class="card">
+                <h3>Data Cleaning</h3>
+                <p>Cleaned column names, handled data formats and checked invalid prices.</p>
+            </div>
+
+            <div class="card">
+                <h3>Data Validation</h3>
+                <p>Validated missing values, duplicates and price information.</p>
+            </div>
+
+            <div class="card">
+                <h3>PostgreSQL Warehouse</h3>
+                <p>Loaded market price records into a PostgreSQL database and skipped existing records.</p>
+            </div>
+
+            <div class="card">
+                <h3>Automated Pipeline</h3>
+                <p>Organised pipeline stages and execution monitoring using Python and Prefect.</p>
+            </div>
+
+            <div class="card">
+                <h3>Market Insights</h3>
+                <p>Generated commodity, district and overall market summary reports.</p>
+            </div>
+
+            <div class="card">
+                <h3>Data Quality Monitoring</h3>
+                <p>Generated current and historical data quality reports.</p>
+            </div>
+
+            <div class="card">
+                <h3>Streamlit Dashboard</h3>
+                <p>Created a dashboard to monitor pipeline performance, failures and resource usage.</p>
+            </div>
+
+        </div>
+    </section>
+
+    <section>
+        <h2>4. Data Pipeline Workflow</h2>
+        <div class="flow">
+            <span>Raw CSV Data</span>
+            →
+            <span>Inspection</span>
+            →
+            <span>Cleaning</span>
+            →
+            <span>Validation</span>
+            →
+            <span>PostgreSQL</span>
+            →
+            <span>Market Insights</span>
+            →
+            <span>Monitoring</span>
+        </div>
+    </section>
+
+    <section>
+        <h2>5. Technology Stack</h2>
+        <div class="cards">
+            <div class="card">
+                <h3>Python</h3>
+                <p>Pipeline development and data processing.</p>
+            </div>
+            <div class="card">
+                <h3>Pandas</h3>
+                <p>Data cleaning and analysis.</p>
+            </div>
+            <div class="card">
+                <h3>PostgreSQL</h3>
+                <p>Relational database and data warehouse.</p>
+            </div>
+            <div class="card">
+                <h3>Prefect</h3>
+                <p>Pipeline orchestration and monitoring.</p>
+            </div>
+            <div class="card">
+                <h3>Streamlit</h3>
+                <p>Interactive monitoring dashboard.</p>
+            </div>
+            <div class="card">
+                <h3>Git and GitHub</h3>
+                <p>Version control and project hosting.</p>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2>6. Latest Pipeline Execution</h2>
+        <ul>
+            <li>Pipeline status: SUCCESS</li>
+            <li>Records processed: 8,950</li>
+            <li>Missing values: 0</li>
+            <li>Duplicate records: 0</li>
+            <li>Invalid price records: 0</li>
+            <li>Existing database records skipped: 8,950</li>
+            <li>Total execution time: 17.02 seconds</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>7. Project Repository</h2>
+        <p>
+            The source code, pipeline scripts, SQL files and dashboard
+            are maintained in the project's GitHub repository.
+        </p>
+        <a class="github"
+           href="https://github.com/Radha231007/FreshFlow-AI"
+           target="_blank">
+            View Project on GitHub
+        </a>
+    </section>
+
+</main>
+
+<footer>
+    <p>FreshFlow AI | Agricultural Market Price Data Engineering Project</p>
+</footer>
+
+</body>
+</html>
