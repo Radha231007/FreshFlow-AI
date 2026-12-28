@@ -6041,6 +6041,7 @@ if resource_export_history_file.exists():
         ).sort_values("export_timestamp")
 
         for column in [
+                       
             "total_records",
             "average_cpu_percent",
             "average_system_memory_percent",
