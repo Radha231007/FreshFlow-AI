@@ -6860,6 +6860,202 @@ if quality_file.exists():
 else:
 
     st.info("Report history file is not available.")
+    # --------------------------------------------------
+# 11.46 REPORT DATA QUALITY TREND ANALYTICS
+# --------------------------------------------------
+
+st.divider()
+
+st.header(
+    "Report Data Quality Trend Analytics"
+)
+
+quality_trend_file = Path(
+    "data/pipeline_history/resource_export_report_history.csv"
+)
+
+if quality_trend_file.exists():
+
+    quality_trend_data = pd.read_csv(
+        quality_trend_file
+    )
+
+    required_columns = [
+        "report_timestamp",
+        "report_name",
+        "total_export_events",
+        "total_measurement_records",
+        "report_file_name"
+    ]
+
+    if (
+        not quality_trend_data.empty
+        and all(
+            column in quality_trend_data.columns
+            for column in required_columns
+        )
+    ):
+
+        quality_trend_data["report_timestamp"] = pd.to_datetime(
+            quality_trend_data["report_timestamp"],
+            errors="coerce"
+        )
+
+        quality_trend_data["total_export_events"] = pd.to_numeric(
+            quality_trend_data["total_export_events"],
+            errors="coerce"
+        )
+
+        quality_trend_data["total_measurement_records"] = pd.to_numeric(
+            quality_trend_data["total_measurement_records"],
+            errors="coerce"
+        )
+
+        quality_trend_data = quality_trend_data.dropna(
+            subset=["report_timestamp"]
+        ).copy()
+
+        if not quality_trend_data.empty:
+
+            quality_trend_data["quality_issues"] = (
+                quality_trend_data[required_columns]
+                .isna()
+                .sum(axis=1)
+            )
+
+            quality_trend_data["quality_issues"] += (
+                quality_trend_data["total_export_events"] < 0
+            ).astype(int)
+
+            quality_trend_data["quality_issues"] += (
+                quality_trend_data["total_measurement_records"] < 0
+            ).astype(int)
+
+            duplicate_mask = quality_trend_data.duplicated(
+                subset=required_columns,
+                keep="first"
+            )
+
+            quality_trend_data.loc[
+                duplicate_mask,
+                "quality_issues"
+            ] += 1
+
+            quality_trend_data["quality_status"] = (
+                quality_trend_data["quality_issues"]
+                .apply(
+                    lambda value: (
+                        "Passed" if value == 0 else "Issues Found"
+                    )
+                )
+            )
+
+            st.subheader("Quality Trend Overview")
+
+            trend_col1, trend_col2, trend_col3 = st.columns(3)
+
+            trend_col1.metric(
+                "Validated Reports",
+                len(quality_trend_data)
+            )
+
+            trend_col2.metric(
+                "Passed Reports",
+                int(
+                    (
+                        quality_trend_data["quality_status"]
+                        == "Passed"
+                    ).sum()
+                )
+            )
+
+            trend_col3.metric(
+                "Reports With Issues",
+                int(
+                    (
+                        quality_trend_data["quality_status"]
+                        == "Issues Found"
+                    ).sum()
+                )
+            )
+
+            st.subheader("Daily Quality Trend")
+
+            quality_trend_data["report_date"] = (
+                quality_trend_data["report_timestamp"].dt.date
+            )
+
+            daily_quality_trend = (
+                quality_trend_data
+                .groupby("report_date")
+                .agg(
+                    total_reports=("quality_status", "count"),
+                    passed_reports=(
+                        "quality_status",
+                        lambda values: (values == "Passed").sum()
+                    ),
+                    reports_with_issues=(
+                        "quality_status",
+                        lambda values: (values == "Issues Found").sum()
+                    )
+                )
+                .reset_index()
+            )
+
+            st.line_chart(
+                daily_quality_trend.set_index("report_date")[
+                    [
+                        "passed_reports",
+                        "reports_with_issues"
+                    ]
+                ]
+            )
+
+            st.subheader("Quality Status Distribution")
+
+            quality_distribution = (
+                quality_trend_data["quality_status"]
+                .value_counts()
+                .rename_axis("Quality Status")
+                .reset_index(name="Report Count")
+            )
+
+            st.bar_chart(
+                quality_distribution.set_index("Quality Status")
+            )
+
+            st.subheader("Quality Trend History")
+
+            st.dataframe(
+                quality_trend_data[
+                    [
+                        "report_timestamp",
+                        "report_name",
+                        "quality_issues",
+                        "quality_status"
+                    ]
+                ],
+                hide_index=True,
+                width="stretch"
+            )
+
+            st.success(
+                "Report data quality trend analytics generated successfully."
+            )
+
+        else:
+
+            st.info("No valid report timestamps available.")
+
+    else:
+
+        st.info(
+            "Report history is empty or required columns are missing."
+        )
+
+else:
+
+    st.info("Report history file is not available.")
 # --------------------------------------------------
 # 12. REFRESH BUTTON
 # --------------------------------------------------
