@@ -6706,6 +6706,160 @@ if performance_file.exists():
 else:
 
     st.info("Report history file is not available.")
+    # --------------------------------------------------
+# 11.45 REPORT DATA QUALITY ANALYTICS
+# --------------------------------------------------
+
+st.divider()
+
+st.header(
+    "Report Data Quality Analytics"
+)
+
+quality_file = Path(
+    "data/pipeline_history/resource_export_report_history.csv"
+)
+
+if quality_file.exists():
+
+    quality_data = pd.read_csv(quality_file)
+
+    if not quality_data.empty:
+
+        st.subheader("Report Data Quality Overview")
+
+        required_columns = [
+            "report_timestamp",
+            "report_name",
+            "total_export_events",
+            "total_measurement_records",
+            "report_file_name"
+        ]
+
+        missing_columns = [
+            column for column in required_columns
+            if column not in quality_data.columns
+        ]
+
+        if not missing_columns:
+
+            quality_data["report_timestamp"] = pd.to_datetime(
+                quality_data["report_timestamp"],
+                errors="coerce"
+            )
+
+            quality_data["total_export_events"] = pd.to_numeric(
+                quality_data["total_export_events"],
+                errors="coerce"
+            )
+
+            quality_data["total_measurement_records"] = pd.to_numeric(
+                quality_data["total_measurement_records"],
+                errors="coerce"
+            )
+
+            missing_values = int(
+                quality_data[required_columns].isna().sum().sum()
+            )
+
+            duplicate_records = int(
+                quality_data.duplicated().sum()
+            )
+
+            invalid_export_events = int(
+                (quality_data["total_export_events"] < 0).sum()
+            )
+
+            invalid_measurements = int(
+                (quality_data["total_measurement_records"] < 0).sum()
+            )
+
+            quality_col1, quality_col2, quality_col3 = st.columns(3)
+
+            quality_col1.metric(
+                "Total Report Records",
+                len(quality_data)
+            )
+
+            quality_col2.metric(
+                "Missing Values",
+                missing_values
+            )
+
+            quality_col3.metric(
+                "Duplicate Records",
+                duplicate_records
+            )
+
+            st.subheader("Data Validation Results")
+
+            validation_results = pd.DataFrame([
+                {
+                    "Quality Check": "Required Columns",
+                    "Result": "Passed"
+                },
+                {
+                    "Quality Check": "Missing Values",
+                    "Result": str(missing_values)
+                },
+                {
+                    "Quality Check": "Duplicate Records",
+                    "Result": str(duplicate_records)
+                },
+                {
+                    "Quality Check": "Negative Export Events",
+                    "Result": str(invalid_export_events)
+                },
+                {
+                    "Quality Check": "Negative Measurement Records",
+                    "Result": str(invalid_measurements)
+                }
+            ])
+
+            st.dataframe(
+                validation_results,
+                hide_index=True,
+                width="stretch"
+            )
+
+            if (
+                missing_values == 0
+                and duplicate_records == 0
+                and invalid_export_events == 0
+                and invalid_measurements == 0
+            ):
+
+                st.success(
+                    "Report history data quality checks passed."
+                )
+
+            else:
+
+                st.warning(
+                    "Some report history data quality issues were detected."
+                )
+
+            st.subheader("Report Data Quality Details")
+
+            st.dataframe(
+                quality_data,
+                hide_index=True,
+                width="stretch"
+            )
+
+        else:
+
+            st.error(
+                f"Missing required columns: {missing_columns}"
+            )
+
+    else:
+
+        st.info("No report history records available for validation.")
+
+else:
+
+    st.info("Report history file is not available.")
 # --------------------------------------------------
 # 12. REFRESH BUTTON
 # --------------------------------------------------
